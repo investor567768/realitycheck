@@ -67,7 +67,7 @@ export default async function handler(req, res) {
     let line = 'Not enough buyer data yet to judge a flex on this coin.';
     if (n >= 5 && hype) {
       const lossPct = Math.round((reality.inLoss / n) * 100);
-      const fullCatch = hype >= 2 ? multiples.filter((m) => m >= hype * 0.5).length : reality.over2x;
+      const fullCatch = multiples.filter((m) => m >= 1 + (hype - 1) / 2).length;
       verdict = fullCatch / n <= 0.1 ? 'rare' : fullCatch / n <= 0.3 ? 'uncommon' : 'common';
       line = `${symbol} moved ${hype.toFixed(1)}x, but ${lossPct}% of ${n} real buyers are in loss. ` +
         `Only ${fullCatch} of ${n} caught even half of that move.`;
