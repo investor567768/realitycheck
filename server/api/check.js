@@ -1,0 +1,87 @@
+// GET /api/check?token=<solana token address>
+// Hype: how far the coin moved. Reality: what a sample of real recent
+// buyers actually made on it, from each wallet's CoinGecko PnL.
+
+import { cg, cors, isSolanaAddress, tokenResult } from '../lib/cg.js';
+
+const SAMPLE = 20;
+
+async function inBatches(items, size, fn) {
+  const out = [];
+  for (let i = 0; i < items.length; i += size) {
+    out.push(...(await Promise.allSettled(items.slice(i, i + size).map(fn))));
+  }
+  return out;
+}
+
+export default async function handler(req, res) {
+  cors(res);
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  const token = String(req.query.token || '').trim();
+  if (!isSolanaAddress(token)) {
+    return res.status(400).json({ error: 'That is not a Solana token address.' });
+  }
+  try {
+    // 1. The token's most liquid pool and its symbol.
+    const pools = await cg(`/onchain/networks/solana/tokens/${token}/pools?page=1`);
+    const top = pools?.data?.[0];
+    if (!top) return res.status(404).json({ error: 'No trading pool found for this token.' });
+    const poolAddr = top.attributes.address;
+    const symbol = String(top.attributes.name || '').split(' / ')[0] || 'Token';
+
+    // 2. Hype: lowest low to highest high over up to 30 daily candles.
+    const ohlcv = await cg(`/onchain/networks/solana/pools/${poolAddr}/ohlcv/day?aggregate=1&limit=30&currency=usd&token=base`);
+    const candles = ohlcv?.data?.attributes?.ohlcv_list || [];
+    let low = Infinity, high = 0, lowAt = 0, highAt = 0;
+    for (const [t, , h, l] of candles) {
+      if (l > 0 && l < low) { low = l; lowAt = t; }
+      if (h > high) { high = h; highAt = t; }
+    }
+    const hype = low < Infinity && low > 0 ? high / low : null;
+
+    // 3. Reality: recent buyers on the pool, then each one's PnL on this token.
+    const trades = await cg(`/onchain/networks/solana/pools/${poolAddr}/trades`);
+    const rows = trades?.data || [];
+    const buyers = [...new Set(rows.filter((x) => x.attributes.kind === 'buy').map((x) => x.attributes.tx_from_address))].slice(0, SAMPLE);
+    const since = rows.length ? rows[rows.length - 1].attributes.block_timestamp : null;
+
+    const settled = await inBatches(buyers, 5, (w) => tokenResult(w, token));
+    const results = settled
+      .filter((s) => s.status === 'fulfilled' && s.value && s.value.spentUsd > 1)
+      .map((s) => s.value);
+
+    const n = results.length;
+    const multiples = results.map((r) => r.multiple).filter((m) => m !== null).sort((a, b) => a - b);
+    const reality = {
+      sampled: n,
+      inLoss: results.filter((r) => r.pnlUsd < 0).length,
+      over2x: multiples.filter((m) => m >= 2).length,
+      over10x: multiples.filter((m) => m >= 10).length,
+      medianMultiple: multiples.length ? multiples[Math.floor(multiples.length / 2)] : null,
+      bestMultiple: multiples.length ? multiples[multiples.length - 1] : null,
+      buyersSince: since,
+    };
+
+    // 4. The verdict on any flex of this coin.
+    let verdict = 'unclear';
+    let line = 'Not enough buyer data yet to judge a flex on this coin.';
+    if (n >= 5 && hype) {
+      const lossPct = Math.round((reality.inLoss / n) * 100);
+      const fullCatch = hype >= 2 ? multiples.filter((m) => m >= hype * 0.5).length : reality.over2x;
+      verdict = fullCatch / n <= 0.1 ? 'rare' : fullCatch / n <= 0.3 ? 'uncommon' : 'common';
+      line = `${symbol} moved ${hype.toFixed(1)}x, but ${lossPct}% of ${n} real buyers are in loss. ` +
+        `Only ${fullCatch} of ${n} caught even half of that move.`;
+      reality.fullCatch = fullCatch;
+    }
+
+    res.setHeader('Cache-Control', 's-maxage=120');
+    return res.status(200).json({
+      token, symbol, pool: poolAddr,
+      hype: { multiple: hype, low, high, lowAt, highAt, days: candles.length },
+      reality, verdict, line,
+      source: 'Data by CoinGecko',
+    });
+  } catch (e) {
+    return res.status(502).json({ error: String(e.message || e) });
+  }
+}

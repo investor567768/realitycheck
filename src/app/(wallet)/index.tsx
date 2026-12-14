@@ -1,5 +1,5 @@
-import { WalletFeatureEntry } from '@/features/wallet/wallet-feature-entry'
+import { CheckFeature } from '@/features/check/check-feature'
 
-export default function Wallet() {
-  return <WalletFeatureEntry />
+export default function Check() {
+  return <CheckFeature />
 }

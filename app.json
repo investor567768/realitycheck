@@ -7,8 +7,10 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"],
-      "package": "com.anonymous.expo_kit_wallet",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
+      "package": "com.chrysolite.realitycheck",
       "predictiveBackGestureEnabled": false
     },
     "experiments": {
@@ -19,7 +21,7 @@
     "ios": {
       "icon": "./assets/expo.icon"
     },
-    "name": "Expo Kit Wallet",
+    "name": "Reality Check",
     "orientation": "portrait",
     "plugins": [
       [
@@ -37,18 +39,24 @@
             "image": "./assets/images/splash-icon.png",
             "imageWidth": 76
           },
-          "backgroundColor": "#208AEF"
+          "backgroundColor": "#141414"
         }
       ],
       "expo-status-bar",
       "expo-font"
     ],
-    "scheme": "expo-kit-wallet",
-    "slug": "expo-kit-wallet",
-    "userInterfaceStyle": "automatic",
+    "scheme": "realitycheck",
+    "slug": "brag-check",
+    "userInterfaceStyle": "dark",
     "web": {
       "favicon": "./assets/images/favicon.png",
       "output": "static"
+    },
+    "owner": "chrys30s-team",
+    "extra": {
+      "eas": {
+        "projectId": "6ff2f3df-3784-4176-83c7-7536614dbbe3"
+      }
     }
   }
 }
