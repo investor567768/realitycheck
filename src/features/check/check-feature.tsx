@@ -29,6 +29,7 @@ const VERDICT = {
   rare: { label: 'Rare catch', color: C.red, note: 'Almost nobody who bought caught this move.' },
   uncommon: { label: 'Unlikely', color: C.amber, note: 'Some buyers caught it. Most did not.' },
   common: { label: 'Plausible', color: C.green, note: 'Many real buyers did catch this move.' },
+  quiet: { label: 'Gone quiet', color: C.amber, note: 'Nobody is trading this coin now.' },
   unclear: { label: 'Not enough data', color: C.muted, note: 'Too few recent buyers to judge yet.' },
 }
 
@@ -80,7 +81,7 @@ export function CheckFeature() {
 
   async function onShare() {
     if (!data) return
-    const v = VERDICT[data.verdict]
+    const v = VERDICT[data.verdict] ?? VERDICT.unclear
     const mine = proof?.result
       ? `\nVerified holder result: ${fmtX(proof.result.multiple)} (${fmtUsd(proof.result.pnlUsd)}), signed by wallet owner.`
       : ''
@@ -89,7 +90,7 @@ export function CheckFeature() {
     })
   }
 
-  const v = data ? VERDICT[data.verdict] : null
+  const v = data ? (VERDICT[data.verdict] ?? VERDICT.unclear) : null
   const r = data?.reality
 
   return (

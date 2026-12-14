@@ -18,7 +18,7 @@ export type CheckResult = {
     bestMultiple: number | null
     buyersSince: string | null
   }
-  verdict: 'rare' | 'uncommon' | 'common' | 'unclear'
+  verdict: 'rare' | 'uncommon' | 'common' | 'quiet' | 'unclear'
   line: string
   source: string
 }
@@ -34,6 +34,20 @@ export type WalletResult = {
   sells: number
 }
 
+// Never spin forever: give up after 45 seconds with a clear message.
+async function fetchWithTimeout(url: string, init?: RequestInit, ms = 45000): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), ms)
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } catch (e) {
+    if (controller.signal.aborted) throw new Error('The network is slow and the check timed out. Try again.')
+    throw new Error('Could not reach the Reality Check server. Check your connection and try again.')
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function readJson(r: Response) {
   const body = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(body?.error || `Request failed (${r.status})`)
@@ -41,7 +55,7 @@ async function readJson(r: Response) {
 }
 
 export async function checkToken(token: string): Promise<CheckResult> {
-  return readJson(await fetch(`${API_URL}/api/check?token=${encodeURIComponent(token)}`))
+  return readJson(await fetchWithTimeout(`${API_URL}/api/check?token=${encodeURIComponent(token)}`))
 }
 
 export async function verifyWallet(input: {
@@ -51,7 +65,7 @@ export async function verifyWallet(input: {
   signed: string
 }): Promise<{ verified: boolean; result: WalletResult | null }> {
   return readJson(
-    await fetch(`${API_URL}/api/verify`, {
+    await fetchWithTimeout(`${API_URL}/api/verify`, {
       body: JSON.stringify(input),
       headers: { 'content-type': 'application/json' },
       method: 'POST',
