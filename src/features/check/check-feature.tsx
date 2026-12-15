@@ -9,6 +9,8 @@ import {
   type WalletResult,
   checkToken,
   fetchBoard,
+  fetchMyRecord,
+  type MyRecord,
   findTokenAddress,
   fmtUsd,
   fmtX,
@@ -44,6 +46,8 @@ export function CheckFeature() {
   const [proof, setProof] = useState<{ result: WalletResult | null } | null>(null)
   const [proving, setProving] = useState(false)
   const [board, setBoard] = useState<BoardCoin[] | null>(null)
+  const [mine, setMine] = useState<{ record: MyRecord; line: string } | null>(null)
+  const [mineLoading, setMineLoading] = useState(false)
 
   useEffect(() => {
     fetchBoard()
@@ -87,6 +91,31 @@ export function CheckFeature() {
     } finally {
       setProving(false)
     }
+  }
+
+  async function onMyRecord() {
+    if (!wallet.account) return
+    setError(null)
+    setMineLoading(true)
+    try {
+      const address = String(wallet.account.address)
+      const message = `Reality Check: I own ${address} and want my record at ${new Date().toISOString()}`
+      const signedBytes = await wallet.signMessages(new TextEncoder().encode(message))
+      const signed = getBase64Decoder().decode(signedBytes)
+      const r = await fetchMyRecord({ message, signed, wallet: address })
+      setMine({ line: r.line, record: r.record })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setMineLoading(false)
+    }
+  }
+
+  async function onShareMine() {
+    if (!mine) return
+    await Share.share({
+      message: `My real memecoin record, verified by my own wallet signature:\n${mine.line}\nChecked with Reality Check. Data by CoinGecko`,
+    })
   }
 
   async function onShare() {
@@ -209,6 +238,44 @@ export function CheckFeature() {
           )}
         </View>
       ) : null}
+      <View style={s.board}>
+        <Text style={s.h2}>Your reality</Text>
+        <Text style={s.sub}>
+          Everyone posts their wins. Here are your real numbers, losses included, from your own wallet. You sign a message to prove it's yours. No transaction, no fee.
+        </Text>
+        {wallet.account ? (
+          <Pressable disabled={mineLoading} onPress={onMyRecord} style={({ pressed }) => [s.button, pressed && s.pressed]}>
+            {mineLoading ? <ActivityIndicator color="#141414" /> : <Text style={s.buttonText}>Sign and show my record</Text>}
+          </Pressable>
+        ) : (
+          <WalletUiConnectButton connect={wallet.connect}>Connect wallet to see my record</WalletUiConnectButton>
+        )}
+        {mine ? (
+          <View style={s.card}>
+            <View style={s.row}>
+              <Text style={s.brand}>Your reality</Text>
+              <Text style={[s.small, { color: C.green }]}>Verified: wallet owner signed</Text>
+            </View>
+            <Text style={s.line}>{mine.line}</Text>
+            {mine.record.coins ? (
+              <View style={s.tiles}>
+                <Tile label="Coins traded" value={String(mine.record.coins)} />
+                <Tile color={mine.record.netUsd >= 0 ? C.green : C.red} label="Net result" value={fmtUsd(mine.record.netUsd)} />
+                <Tile color={C.green} label="Won" value={`${mine.record.won} of ${mine.record.coins}`} />
+                <Tile color={C.red} label="Lost" value={`${mine.record.lost} of ${mine.record.coins}`} />
+                {mine.record.best ? <Tile color={C.green} label={`Best: $${mine.record.best.symbol}`} value={fmtX(mine.record.best.multiple)} /> : null}
+                {mine.record.worst ? <Tile color={C.red} label={`Worst: $${mine.record.worst.symbol}`} value={fmtX(mine.record.worst.multiple)} /> : null}
+              </View>
+            ) : null}
+            <Text style={s.attrib}>Data by CoinGecko</Text>
+          </View>
+        ) : null}
+        {mine ? (
+          <Pressable onPress={onShareMine} style={({ pressed }) => [s.ghost, pressed && s.pressed]}>
+            <Text style={s.ghostText}>Share my record</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </ScrollView>
   )
 }

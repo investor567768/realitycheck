@@ -104,3 +104,29 @@ export type BoardCoin = {
 export async function fetchBoard(): Promise<{ updated: string; coins: BoardCoin[] }> {
   return readJson(await fetchWithTimeout(`${API_URL}/api/board`))
 }
+
+export type MyRecord = {
+  coins: number
+  won: number
+  lost: number
+  aboutEven: number
+  wipedOut: number
+  spentUsd: number
+  netUsd: number
+  best: { symbol: string; multiple: number; pnlUsd: number } | null
+  worst: { symbol: string; multiple: number; pnlUsd: number } | null
+}
+
+export async function fetchMyRecord(input: {
+  wallet: string
+  message: string
+  signed: string
+}): Promise<{ verified: boolean; record: MyRecord; line: string }> {
+  return readJson(
+    await fetchWithTimeout(`${API_URL}/api/me`, {
+      body: JSON.stringify(input),
+      headers: { 'content-type': 'application/json' },
+      method: 'POST',
+    }),
+  )
+}
