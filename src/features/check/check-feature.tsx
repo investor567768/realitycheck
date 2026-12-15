@@ -1,6 +1,6 @@
 import { getBase64Decoder } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import {
@@ -16,6 +16,7 @@ import {
   fmtX,
   verifyWallet,
 } from '@/features/check/check-api'
+import { onGoHome } from '@/features/check/go-home'
 import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
 
 const C = {
@@ -49,11 +50,32 @@ export function CheckFeature() {
   const [mine, setMine] = useState<{ record: MyRecord; line: string } | null>(null)
   const [mineLoading, setMineLoading] = useState(false)
 
-  useEffect(() => {
+  const scrollRef = useRef<{ scrollTo: (o: { animated?: boolean; y?: number }) => void } | null>(null)
+
+  function loadBoard() {
     fetchBoard()
       .then((b) => setBoard(b.coins))
       .catch(() => setBoard([]))
-  }, [])
+  }
+
+  useEffect(loadBoard, [])
+
+  // Logo tap: back to the home state, scrolled to the top.
+  useEffect(
+    () =>
+      onGoHome(() => {
+        setData(null)
+        setProof(null)
+        setError(null)
+        setInput('')
+        scrollRef.current?.scrollTo({ animated: true, y: 0 })
+        setBoard((b) => {
+          if (b && b.length === 0) loadBoard()
+          return b
+        })
+      }),
+    [],
+  )
 
   async function onCheck(fromBoard?: string) {
     setError(null)
@@ -133,7 +155,7 @@ export function CheckFeature() {
   const r = data?.reality
 
   return (
-    <ScrollView style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={scrollRef as never} style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
       <Text style={s.h1}>Someone flexed a coin?</Text>
       <Text style={s.sub}>Paste the token address, or the whole bot message. See whether real buyers actually caught that move.</Text>
 

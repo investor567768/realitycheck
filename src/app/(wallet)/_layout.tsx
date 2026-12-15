@@ -1,4 +1,7 @@
 import { Stack } from 'expo-router/stack'
+import { Pressable } from 'react-native'
+
+import { goHome } from '@/features/check/go-home'
 
 import { ClusterUiSelect } from '@/features/cluster/ui/cluster-ui-select'
 import { useTheme } from '@/features/shell/data-access/use-theme'
@@ -18,12 +21,14 @@ export default function WalletLayout() {
         name="index"
         options={{
           headerTitle: () => (
-            <ShellUiHeaderTitle
-              foregroundColor={foregroundColor}
-              icon="scan-outline"
-              tintColor={tintColor}
-              title="Reality Check"
-            />
+            <Pressable accessibilityLabel="Go to home" accessibilityRole="button" hitSlop={10} onPress={goHome}>
+              <ShellUiHeaderTitle
+                foregroundColor={foregroundColor}
+                icon="scan-outline"
+                tintColor={tintColor}
+                title="Reality Check"
+              />
+            </Pressable>
           ),
           title: 'Reality Check',
         }}
