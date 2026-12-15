@@ -3,136 +3,314 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reality Check: did they really catch that move?</title>
-<meta name="description" content="Someone flexed a memecoin. Reality Check shows what real buyers actually made on it, from CoinGecko data on Solana.">
-<meta name="theme-color" content="#141414">
+<title>Reality Check: did real buyers catch that move?</title>
+<meta name="description" content="Someone flexed a memecoin. Reality Check shows what real buyers actually made on it, with data provided by CoinGecko on Solana.">
+<meta name="theme-color" content="#0E0F11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E0F11'/%3E%3Cpath d='M19.5 31.3l8.7 8.7 16.3-18' fill='none' stroke='%235DCAA5' stroke-width='5.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='18.8' y='46.4' width='13' height='4' rx='2' fill='%235DCAA5'/%3E%3Crect x='31.8' y='46.4' width='4.6' height='4' fill='%234A4E55'/%3E%3Crect x='36' y='46.4' width='9.4' height='4' rx='2' fill='%23F09595'/%3E%3C/svg%3E">
 <style>
-  :root { --bg:#141414; --card:#2C2C2C; --tile:#3A3A3A; --text:#EFEFEF; --muted:#B3B3B3; --red:#F09595; --green:#5DCAA5; --amber:#FAC775; }
+  :root {
+    --bg:#0E0F11; --surface:#17191D; --inset:#0E0F11; --border:#2A2D33; --track:#24272C; --even:#4A4E55;
+    --text:#EDEEF0; --muted:#8B8F97; --faint:#6B7078; --mint:#5DCAA5; --coral:#F09595; --amber:#FAC775;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.55; }
-  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
-  header { display:flex; justify-content:space-between; align-items:center; margin-bottom: 40px; }
-  .brand { font-weight:700; font-size:18px; }
-  a { color: var(--text); }
-  h1 { font-size: clamp(32px, 6vw, 48px); line-height:1.1; margin: 0 0 16px; letter-spacing:-0.02em; }
-  h2 { font-size: 22px; margin: 48px 0 8px; }
-  .lead { color: var(--muted); font-size: 18px; max-width: 600px; margin: 0 0 24px; }
+  html { scroll-behavior: smooth; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.55; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  main { max-width: 1080px; margin: 0 auto; padding: 0 24px 72px; }
+
+  /* Header */
+  .nav { display:flex; justify-content:space-between; align-items:center; padding: 22px 0; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:17px; text-decoration:none; }
+  .brand svg { width:30px; height:30px; }
+  .nav-links { display:flex; gap:22px; font-size:14px; color:var(--muted); }
+  .nav-links a { text-decoration:none; }
+  .nav-links a:hover { color:var(--text); }
+
+  /* Hero */
+  .hero { display:grid; grid-template-columns: 1.1fr 0.9fr; gap:56px; align-items:center; padding: 56px 0 72px; }
+  .eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:6px 12px; margin-bottom:22px; }
+  .eyebrow i { width:7px; height:7px; border-radius:50%; background:var(--mint); box-shadow:0 0 0 4px rgba(93,202,165,.15); }
+  h1 { font-size: clamp(34px, 4.4vw, 52px); line-height:1.04; letter-spacing:-0.03em; margin:0 0 20px; font-weight:750; }
+  h1 b, h1 span { display:block; font-weight:inherit; text-wrap: balance; }
+  h1 span { color: var(--muted); }
+  .lead { color:var(--muted); font-size:18px; max-width:520px; margin:0 0 30px; }
   .btns { display:flex; gap:12px; flex-wrap:wrap; }
-  .btn { display:inline-block; background:var(--text); color:#141414; font-weight:600; padding:14px 20px; border-radius:12px; text-decoration:none; border:0; font-size:16px; cursor:pointer; }
-  .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--muted); }
-  .muted { color: var(--muted); }
-  .small { color: var(--muted); font-size: 13px; }
-  textarea { width:100%; min-height:72px; background:var(--card); color:var(--text); border:1px solid #444; border-radius:12px; padding:12px; font: 15px/1.4 ui-monospace, monospace; resize: vertical; }
-  .row { display:flex; gap:12px; margin-top: 12px; flex-wrap: wrap; align-items:center; }
-  .card { background:var(--card); border-radius:18px; padding:20px; margin-top:20px; }
-  .stamp { display:inline-block; border:2px solid; border-radius:8px; padding:4px 12px; font-size:22px; font-weight:700; transform:rotate(-4deg); margin: 12px 0 4px; }
-  .big { display:flex; align-items:center; gap:12px; margin-top: 12px; }
-  .bignum { font-size:40px; font-weight:700; color:var(--red); }
-  .tiles { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:8px; margin-top:14px; }
-  .tile { background:var(--tile); border-radius:10px; padding:10px; }
-  .tile b { display:block; font-size:18px; }
-  .board { display:grid; gap:8px; margin-top: 12px; }
-  .coin { display:flex; justify-content:space-between; align-items:center; background:var(--card); border-radius:12px; padding:12px 14px; cursor:pointer; border:0; color:var(--text); text-align:left; font-size:15px; }
-  .coin:hover { background:#333; }
-  .steps { display:grid; gap:12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 12px; }
-  .step { background:var(--card); border-radius:14px; padding:16px; }
-  .step b { display:block; margin-bottom:4px; }
-  .err { color: var(--red); margin-top: 10px; }
-  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid #333; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; background:var(--mint); color:var(--bg); font-weight:700; font-size:15px; padding:14px 22px; border-radius:12px; text-decoration:none; border:0; cursor:pointer; font-family:inherit; transition: transform .15s, opacity .15s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:disabled { opacity:.6; cursor:wait; transform:none; }
+  .btn.ghost { background:transparent; color:var(--text); border:1px solid #3A3D44; }
+  .note { font-size:13px; color:var(--faint); margin-top:14px; }
+
+  /* Cards shared with the app */
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:20px; overflow:hidden; }
+  .band { padding:16px 20px; }
+  .band b { display:block; font-size:21px; letter-spacing:-0.01em; }
+  .band span { font-size:14px; }
+  .body { padding:18px 20px 16px; display:grid; gap:10px; }
+  .label { color:var(--muted); font-size:13px; }
+  .compare { display:flex; align-items:flex-end; gap:16px; margin-bottom:6px; }
+  .hero-num { font-size:44px; font-weight:750; letter-spacing:-0.03em; line-height:1; margin-top:4px; }
+  .arrow { color:var(--faint); font-size:24px; padding-bottom:4px; }
+  .bar { display:flex; height:10px; border-radius:999px; overflow:hidden; background:var(--track); }
+  .bar.thin { height:4px; }
+  .legend { display:flex; justify-content:space-between; font-size:13px; font-weight:500; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+  .tile { background:var(--inset); border-radius:12px; padding:10px 12px; }
+  .tile b { display:block; font-size:18px; margin-top:2px; }
+  .foot { display:grid; gap:2px; font-size:12px; color:var(--faint); margin-top:4px; }
+  .foot a { color:var(--muted); }
+
+  /* Hero preview card */
+  .preview { position:relative; }
+  .preview .card { box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+  .preview::before { content:""; position:absolute; inset:-40px; background: radial-gradient(closest-side, rgba(93,202,165,.12), transparent); z-index:-1; }
+  .preview .sym { font-size:15px; font-weight:600; margin-bottom:12px; color:var(--muted); }
+
+  /* Sections */
+  section { padding: 56px 0 0; }
+  h2 { font-size: 28px; letter-spacing:-0.02em; margin:0 0 8px; }
+  .sub { color:var(--muted); margin:0 0 22px; max-width:620px; }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:16px; flex-wrap:wrap; }
+  .credit { font-size:13px; color:var(--faint); }
+  .credit a { color:var(--muted); }
+
+  /* Try it */
+  .try { display:grid; grid-template-columns: 1fr 1fr; gap:24px; align-items:start; }
+  .panel { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:20px; }
+  textarea { width:100%; min-height:96px; background:var(--inset); color:var(--text); border:1px solid var(--border); border-radius:14px; padding:14px; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; outline:none; }
+  textarea:focus { border-color: var(--mint); }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; font-size:13px; color:var(--faint); align-items:center; }
+  .chip { background:transparent; color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:5px 12px; font: inherit; font-size:13px; cursor:pointer; }
+  .chip:hover { color:var(--text); border-color:#3A3D44; }
+  .status { font-size:13px; color:var(--faint); }
+  .err { color: var(--coral); font-size:14px; margin-top:12px; }
+  .empty { border:1px dashed var(--border); border-radius:20px; min-height:300px; display:grid; place-items:center; color:var(--faint); font-size:14px; text-align:center; padding:24px; }
+
+  /* Board */
+  .board { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:10px; }
+  .coin { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px; cursor:pointer; color:var(--text); text-align:left; font: inherit; display:grid; gap:8px; transition: border-color .15s, transform .15s; }
+  .coin:hover { border-color:#3A3D44; transform: translateY(-1px); }
+  .coin-top { display:flex; justify-content:space-between; align-items:center; }
+  .coin-top b { font-size:15px; }
+  .coin small { color:var(--muted); font-size:12.5px; }
+  .skeleton { height:86px; border-radius:14px; background: linear-gradient(90deg, var(--surface), #1D2024, var(--surface)); background-size:200% 100%; animation: shimmer 1.4s infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  /* Steps */
+  .steps { display:grid; grid-template-columns: repeat(3, 1fr); gap:14px; }
+  .step { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:20px; }
+  .step .n { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; background:rgba(93,202,165,.14); color:var(--mint); font-weight:700; font-size:14px; margin-bottom:14px; }
+  .step b { display:block; margin-bottom:6px; font-size:16px; }
+  .step p { margin:0; color:var(--muted); font-size:14.5px; }
+
+  /* CTA + footer */
+  .cta { margin-top:64px; background:var(--surface); border:1px solid var(--border); border-radius:24px; padding:36px; display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; }
+  .cta h2 { margin:0 0 6px; }
+  .cta p { margin:0; color:var(--muted); }
+  footer { margin-top:48px; padding-top:22px; border-top:1px solid var(--border); display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--faint); }
+  footer a { color:var(--muted); text-decoration:none; }
+  footer a:hover { color:var(--text); }
+  footer nav { display:flex; gap:18px; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap:40px; padding: 32px 0 48px; }
+    .try, .board, .steps { grid-template-columns: 1fr; }
+    .nav-links .hide-sm { display:none; }
+    .cta { padding:24px; }
+  }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <span class="brand">Reality Check</span>
-    <a class="small" href="https://github.com/investor567768/realitycheck">Code on GitHub</a>
-  </header>
-
-  <h1>Someone flexed a coin.<br>Did they really catch that move?</h1>
-  <p class="lead">A bot card says a memecoin did 27x. Reality Check shows what real buyers actually made on it, from each wallet's own trades. If someone flexed it, they can prove their result by signing with their wallet.</p>
-  <div class="btns">
-    <a class="btn" href="https://github.com/investor567768/realitycheck/releases/latest">Download the Android app</a>
-    <a class="btn ghost" href="#try">Try it here first</a>
+  <div class="nav">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#17191D"/><path d="M19.5 31.3l8.7 8.7 16.3-18" fill="none" stroke="#5DCAA5" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="18.8" y="46.4" width="13" height="4" rx="2" fill="#5DCAA5"/><rect x="31.8" y="46.4" width="4.6" height="4" fill="#4A4E55"/><rect x="36" y="46.4" width="9.4" height="4" rx="2" fill="#F09595"/></svg>
+      Reality Check
+    </a>
+    <div class="nav-links">
+      <a class="hide-sm" href="#try">Try it</a>
+      <a class="hide-sm" href="#flexes">Today's flexes</a>
+      <a href="https://github.com/investor567768/realitycheck">GitHub</a>
+    </div>
   </div>
 
-  <h2 id="try">Try it without installing anything</h2>
-  <p class="muted">Paste a Solana token address, or a whole bot message that contains one.</p>
-  <textarea id="input" placeholder="Token address or bot message">DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263</textarea>
-  <div class="row">
-    <button class="btn" id="go">Check the flex</button>
-    <span class="small" id="status"></span>
-  </div>
-  <div id="error" class="err"></div>
-  <div id="result"></div>
-
-  <h2>Today's flexes</h2>
-  <p class="muted">Trending Solana coins right now, and how their recent buyers are really doing. Click one to check it.</p>
-  <div class="board" id="board"><span class="small">Loading today's coins…</span></div>
-
-  <h2>How it works</h2>
-  <div class="steps">
-    <div class="step"><b>1. The hype</b><span class="muted">How far the coin moved, low to high, from CoinGecko price history.</span></div>
-    <div class="step"><b>2. The reality</b><span class="muted">Real recent buyers and what each one made on the coin, from CoinGecko wallet PnL and pool trades.</span></div>
-    <div class="step"><b>3. Prove it</b><span class="muted">A flexer signs a message in their Solana wallet. No transaction, no fee. Their real result gets a verified badge.</span></div>
+  <div class="hero">
+    <div>
+      <div class="eyebrow"><i></i>Android app for Solana Mobile · Seeker</div>
+      <h1><b>Someone flexed a coin.</b> <span>Did real buyers catch it?</span></h1>
+      <p class="lead">The chart says 27x. Reality Check shows what real buyers actually made on it, wallet by wallet. Flexed it yourself? Prove it by signing with your wallet.</p>
+      <div class="btns">
+        <a class="btn" href="https://github.com/investor567768/realitycheck/releases/latest">Download for Android</a>
+        <a class="btn ghost" href="#try">Try it here</a>
+      </div>
+      <div class="note">Free · No transactions, no fees · Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a></div>
+    </div>
+    <div class="preview">
+      <div class="sym">Example · live check</div>
+      <div id="preview"><div class="skeleton" style="height:360px;border-radius:20px"></div></div>
+    </div>
   </div>
 
-  <footer class="small">
-    Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a>. Built on Solana for the Long Tail hackathon (CoinGecko API x Superteam), Seeker Mobile Apps track.
-    Results show recent buyers, sampled from each coin's recent trades, and say nothing about any one person unless they sign.
-    <br><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="https://github.com/investor567768/realitycheck">Source code</a>
+  <section id="try">
+    <h2>Check any coin</h2>
+    <p class="sub">Paste a Solana token address, or a whole bot message that contains one. No install, no wallet.</p>
+    <div class="try">
+      <div class="panel">
+        <textarea id="input" placeholder="Paste a token address or bot message" spellcheck="false"></textarea>
+        <div class="row">
+          <button class="btn" id="go">Check the flex</button>
+          <span class="status" id="status"></span>
+        </div>
+        <div class="chips">Try:
+          <button class="chip" data-token="2s9ycNwMgVCB4SWtXmTu14w1ospd88MVYZdHLVEHLdVC">$SKYNET</button>
+          <button class="chip" data-token="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">$BONK</button>
+        </div>
+        <div id="error" class="err"></div>
+      </div>
+      <div id="result"><div class="empty">The verdict card appears here.<br>Same card as the app.</div></div>
+    </div>
+  </section>
+
+  <section id="flexes">
+    <div class="head">
+      <h2>Today's flexes</h2>
+      <span class="credit" id="board-credit"></span>
+    </div>
+    <p class="sub">Trending Solana coins right now, and how their recent buyers are really doing. Click one to check it.</p>
+    <div class="board" id="board">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <p class="sub">Three numbers that a flex screenshot can't fake.</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><b>The hype</b><p>How far the coin moved, low to high, from CoinGecko price history.</p></div>
+      <div class="step"><div class="n">2</div><b>The reality</b><p>Real recent buyers and what each one made, from CoinGecko wallet PnL and the pool's own trades. Bots left out.</p></div>
+      <div class="step"><div class="n">3</div><b>Prove it</b><p>A flexer signs a message in their Solana wallet to show their real result. No transaction, no fee.</p></div>
+    </div>
+  </section>
+
+  <div class="cta">
+    <div>
+      <h2>Check flexes where you see them</h2>
+      <p>On your phone: copy a coin from Telegram or X, open the app, tap once.</p>
+    </div>
+    <a class="btn" href="https://github.com/investor567768/realitycheck/releases/latest">Download for Android</a>
+  </div>
+
+  <footer>
+    <span>Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a>. Built on Solana for the Long Tail hackathon, Seeker Mobile Apps track.</span>
+    <nav><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="https://github.com/investor567768/realitycheck">Source code</a></nav>
   </footer>
 </main>
 
 <script>
 const $ = (id) => document.getElementById(id);
+const C = { mint:'#5DCAA5', coral:'#F09595', amber:'#FAC775', muted:'#8B8F97', even:'#4A4E55', track:'#24272C' };
 const VERDICT = {
-  rare: ['Almost nobody caught it', 'var(--red)', 'Of the real buyers checked, almost none caught this move.'],
-  uncommon: ['Few caught it', 'var(--amber)', 'Some real buyers caught this move. Most did not.'],
-  common: ['Many caught it', 'var(--green)', 'Plenty of real buyers did catch this move.'],
-  quiet: ['Gone quiet', 'var(--amber)', 'Nobody is trading this coin now.'],
-  unclear: ['Not enough data', 'var(--muted)', 'Too few recent buyers to judge yet.'],
+  rare: { label:'Almost nobody caught it', color:C.coral, band:'#3A1F1F', sub:'#D9A3A3' },
+  uncommon: { label:'Few caught it', color:C.amber, band:'#3A311C', sub:'#D9C08F' },
+  common: { label:'Many caught it', color:C.mint, band:'#173A30', sub:'#9FD6C2' },
+  quiet: { label:'Gone quiet', color:C.amber, band:'#3A311C', sub:'#D9C08F' },
+  unclear: { label:'Not enough data', color:C.muted, band:C.track, sub:C.muted },
 };
+const EXAMPLE = '2s9ycNwMgVCB4SWtXmTu14w1ospd88MVYZdHLVEHLdVC';
 const fmtX = (m) => (m === null || m === undefined || !isFinite(m)) ? '–' : (m >= 100 ? Math.round(m) + 'x' : m.toFixed(1) + 'x');
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 function findToken(text) { const m = text.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/g) || []; return m.find((x) => /pump$|bonk$/i.test(x)) || m[0] || null; }
 
+// Attribution per CoinGecko's guide: "Data provided by CoinGecko", linked to coingecko.com.
+function cgCredit(tag, prefix) {
+  const d = el(tag || 'span', '', (prefix || '') + 'Data provided by ');
+  const a = document.createElement('a'); a.href = 'https://www.coingecko.com'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'CoinGecko';
+  d.append(a); return d;
+}
+
+function splitBar(profit, even, loss, thin) {
+  const b = el('div', thin ? 'bar thin' : 'bar');
+  [[profit, C.mint], [even, C.even], [loss, C.coral]].forEach(([n, c]) => {
+    if (n > 0) { const s = el('div'); s.style.flex = String(n); s.style.background = c; b.append(s); }
+  });
+  return b;
+}
+
+async function getCheck(token) {
+  const r = await fetch('/api/check?token=' + encodeURIComponent(token));
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.');
+  return d;
+}
+
+// The same verdict card as the app.
+function card(d) {
+  const v = VERDICT[d.verdict] || VERDICT.unclear;
+  const r = d.reality || {};
+  const c = el('div', 'card');
+
+  const band = el('div', 'band'); band.style.background = v.band;
+  const t = el('b', '', v.label); t.style.color = v.color;
+  const sub = el('span', '', (d.verdict === 'quiet' || d.verdict === 'unclear') ? d.line
+    : (r.fullCatch ?? 0) + ' of ' + r.sampled + ' buyers made ' + (r.catchLabel || '2x') + ' or more');
+  sub.style.color = v.sub;
+  band.append(t, sub);
+
+  const body = el('div', 'body');
+  const cmp = el('div', 'compare');
+  const a = el('div'); a.append(el('div', 'label', 'The coin moved'), el('div', 'hero-num', fmtX(d.hype && d.hype.multiple)));
+  const b = el('div'); const med = el('div', 'hero-num', fmtX(r.medianMultiple));
+  med.style.color = (r.medianMultiple ?? 1) >= 1 ? C.mint : C.coral;
+  b.append(el('div', 'label', 'Typical buyer'), med);
+  cmp.append(a, el('span', 'arrow', '→'), b);
+  body.append(cmp);
+
+  if (r.sampled) {
+    const profit = r.inProfit ?? 0, even = r.aboutEven ?? 0, loss = r.inLoss ?? 0;
+    body.append(el('div', 'label', r.sampled + ' real buyers'), splitBar(profit, even, loss));
+    const lg = el('div', 'legend');
+    const p = el('span', '', profit + ' profit'); p.style.color = C.mint;
+    const e = el('span', '', even + ' even'); e.style.color = C.muted;
+    const l = el('span', '', loss + ' loss'); l.style.color = C.coral;
+    lg.append(p, e, l); body.append(lg);
+    const tiles = el('div', 'tiles');
+    const t1 = el('div', 'tile'); const bv = el('b', '', fmtX(r.bestMultiple)); bv.style.color = C.mint;
+    t1.append(el('span', 'label', 'Best buyer'), bv);
+    const t2 = el('div', 'tile'); t2.append(el('span', 'label', 'Bots left out'), el('b', '', String(r.botsExcluded ?? 0)));
+    tiles.append(t1, t2); body.append(tiles);
+  }
+
+  const foot = el('div', 'foot');
+  if (r.buyersSince) foot.append(el('span', '', 'Recent buyers since ' + new Date(r.buyersSince).toUTCString().slice(17, 22) + ' UTC'));
+  foot.append(cgCredit('span'));
+  body.append(foot);
+
+  const sym = el('div', 'label', '$' + d.symbol); sym.style.cssText = 'font-size:15px;font-weight:600;color:#EDEEF0;margin-bottom:2px';
+  body.prepend(sym);
+  c.append(band, body);
+  return c;
+}
+
 async function check(tokenArg) {
-  $('error').textContent = ''; $('result').textContent = '';
+  $('error').textContent = '';
   const token = tokenArg || findToken($('input').value.trim());
   if (!token) { $('error').textContent = 'Paste a Solana token address, or a bot message or link that contains one.'; return; }
   if (tokenArg) $('input').value = tokenArg;
   $('go').disabled = true; $('status').textContent = "Checking real buyers' wallets. Up to 20 seconds…";
+  const res = $('result'); res.textContent = ''; res.append(el('div', 'skeleton')); res.firstChild.style.height = '360px'; res.firstChild.style.borderRadius = '20px';
   try {
-    const r = await fetch('/api/check?token=' + encodeURIComponent(token));
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || 'Request failed');
-    render(d);
-  } catch (e) { $('error').textContent = e.message; }
-  finally { $('go').disabled = false; $('status').textContent = ''; }
+    const d = await getCheck(token);
+    res.textContent = ''; res.append(card(d));
+  } catch (e) {
+    res.textContent = ''; res.append(el('div', 'empty', 'No card this time.'));
+    $('error').textContent = e.message;
+  } finally { $('go').disabled = false; $('status').textContent = ''; }
 }
 
-function render(d) {
-  const [label, color, note] = VERDICT[d.verdict] || VERDICT.unclear;
-  const c = el('div', 'card');
-  const top = el('div'); top.style.display = 'flex'; top.style.justifyContent = 'space-between';
-  top.append(el('b', '', 'Reality Check'), el('span', 'small', '$' + d.symbol));
-  const stamp = el('div', 'stamp', label); stamp.style.color = color; stamp.style.borderColor = color;
-  const big = el('div', 'big'); big.append(el('span', 'bignum', fmtX(d.hype.multiple)), el('span', 'small', 'how far the coin moved (low to high, last ' + d.hype.days + ' days)'));
-  const r = d.reality;
-  const tiles = el('div', 'tiles');
-  [['Real buyers checked', String(r.sampled)], ['In loss', r.inLoss + ' of ' + r.sampled], ['Median result', fmtX(r.medianMultiple)], ['Best result', fmtX(r.bestMultiple)]].forEach(([k, v]) => {
-    const t = el('div', 'tile'); t.append(el('span', 'small', k), el('b', '', v)); tiles.append(t);
-  });
-  const foot = cgCredit(''); foot.style.textAlign = 'right'; foot.style.marginTop = '12px';
-  c.append(top, stamp, el('div', 'small', note), big, el('p', '', d.line), tiles, foot);
-  $('result').append(c);
-}
-
-// Attribution per CoinGecko's guide: "Data provided by CoinGecko", linked to coingecko.com.
-function cgCredit(prefix) {
-  const d = el('div', 'small', prefix + 'Data provided by ');
-  const a = document.createElement('a'); a.href = 'https://www.coingecko.com'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'CoinGecko';
-  d.append(a); return d;
+async function loadPreview() {
+  try { const d = await getCheck(EXAMPLE); $('preview').textContent = ''; $('preview').append(card(d)); }
+  catch { $('preview').textContent = ''; $('preview').append(el('div', 'empty', 'Live example unavailable right now. Try a coin below.')); }
 }
 
 async function loadBoard() {
@@ -142,19 +320,27 @@ async function loadBoard() {
     const b = $('board'); b.textContent = '';
     d.coins.forEach((c) => {
       const row = el('button', 'coin');
-      const left = el('span'); left.append(el('b', '', '$' + c.symbol), document.createElement('br'),
-        el('span', 'small', c.inLossPct === null ? 'No recent buyers yet' : c.inLossPct + '% of ' + c.buyers + ' recent buyers in loss'));
-      const ch = c.change24h === null ? '–' : (c.change24h >= 0 ? '+' : '') + Math.round(c.change24h) + '%';
-      const right = el('b', '', ch); right.style.color = (c.change24h || 0) >= 0 ? 'var(--green)' : 'var(--red)';
-      row.append(left, right); row.onclick = () => { check(c.token); $('try').scrollIntoView({ behavior: 'smooth' }); };
+      const top = el('div', 'coin-top');
+      const ch = c.change24h === null ? '–' : (c.change24h >= 0 ? '+' : '−') + Math.abs(Math.round(c.change24h)) + '%';
+      const right = el('b', '', ch); right.style.color = (c.change24h || 0) >= 0 ? C.mint : C.coral;
+      top.append(el('b', '', '$' + c.symbol), right);
+      row.append(top);
+      if (c.inLossPct !== null) {
+        const loss = c.inLossPct ?? 0, profit = c.inProfitPct ?? (100 - loss);
+        row.append(splitBar(profit, Math.max(0, 100 - profit - loss), loss, true));
+      }
+      row.append(el('small', '', c.inLossPct === null ? 'No recent buyers yet' : c.inLossPct + '% of ' + c.buyers + ' recent buyers in loss'));
+      row.onclick = () => { $('try').scrollIntoView(); check(c.token); };
       b.append(row);
     });
-    b.append(cgCredit('24h change and trades: '));
-  } catch { $('board').textContent = "Couldn't load today's coins right now."; }
+    $('board-credit').textContent = ''; $('board-credit').append(cgCredit('span', 'Live · '));
+  } catch { $('board').textContent = ''; $('board').append(el('div', 'empty', "Couldn't load today's coins right now. Refresh in a moment.")); }
 }
 
 $('go').onclick = () => check();
+document.querySelectorAll('.chip').forEach((b) => { b.onclick = () => check(b.dataset.token); });
 loadBoard();
+loadPreview();
 </script>
 </body>
 </html>
