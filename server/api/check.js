@@ -50,7 +50,7 @@ export default async function handler(req, res) {
     const fromPool = (w) => resultFromTrades(rows, w, token, priceNow);
 
     const settled = await inBatches(buyers, 10, (w) => tokenResult(w, token));
-    const results = buyers
+    const allResults = buyers
       .map((w, i) => {
         const s = settled[i];
         const r = s.status === 'fulfilled' && s.value && s.value.spentUsd > 1 ? s.value : fromPool(w);
@@ -58,11 +58,20 @@ export default async function handler(req, res) {
       })
       .filter(Boolean);
 
+    // Leave out bots and market makers: a person doesn't put $250k+ into one
+    // memecoin or trade it 500+ times. They would skew every number.
+    const isBot = (r) => r.spentUsd > 250000 || (r.buys || 0) + (r.sells || 0) > 500;
+    const botsExcluded = allResults.filter(isBot).length;
+    const results = allResults.filter((r) => !isBot(r));
+
     const n = results.length;
     const multiples = results.map((r) => r.multiple).filter((m) => m !== null).sort((a, b) => a - b);
     const reality = {
       sampled: n,
-      inLoss: results.filter((r) => r.pnlUsd < 0).length,
+      inLoss: results.filter((r) => r.multiple !== null && r.multiple < 0.98).length,
+      inProfit: results.filter((r) => r.multiple !== null && r.multiple > 1.02).length,
+      aboutEven: results.filter((r) => r.multiple !== null && r.multiple >= 0.98 && r.multiple <= 1.02).length,
+      botsExcluded,
       over2x: multiples.filter((m) => m >= 2).length,
       over10x: multiples.filter((m) => m >= 10).length,
       medianMultiple: multiples.length ? multiples[Math.floor(multiples.length / 2)] : null,
@@ -93,8 +102,8 @@ export default async function handler(req, res) {
       // Caught half the move: e.g. 1.3x on a 1.6x coin, 14x on a 27x coin.
       const fullCatch = multiples.filter((m) => m >= 1 + (hype - 1) / 2).length;
       verdict = fullCatch / n <= 0.1 ? 'rare' : fullCatch / n <= 0.3 ? 'uncommon' : 'common';
-      const inProfit = n - reality.inLoss;
-      line = `${symbol} moved ${hype.toFixed(1)}x. Of ${n} real buyers: ${inProfit} in profit, ${reality.inLoss} in loss. ` +
+      line = `${symbol} moved ${hype.toFixed(1)}x. Of ${n} real buyers: ${reality.inProfit} in profit, ${reality.inLoss} in loss` +
+        `${reality.aboutEven ? `, ${reality.aboutEven} about even` : ''}. ` +
         `${fullCatch === 0 ? 'None' : `Only ${fullCatch}`} caught even half the move.`;
       reality.fullCatch = fullCatch;
     }
