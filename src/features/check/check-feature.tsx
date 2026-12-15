@@ -395,9 +395,9 @@ export function CheckFeature() {
               ) : null}
 
               <View style={s.foot}>
-                <Text style={s.footText}>
-                  {r.buyersSince ? `Recent buyers since ${new Date(r.buyersSince).toUTCString().slice(17, 22)} UTC` : ' '}
-                </Text>
+                {r.buyersSince ? (
+                  <Text style={s.footText}>Recent buyers since {new Date(r.buyersSince).toUTCString().slice(17, 22)} UTC</Text>
+                ) : null}
                 <CgCredit />
               </View>
             </View>
@@ -468,9 +468,9 @@ export function CheckFeature() {
                   </Text>
                 )}
                 <View style={s.foot}>
-                  <Text style={s.footText}>
-                    {mine.record.coins ? `Put in: $${Math.round(mine.record.spentUsd).toLocaleString('en-US')}` : ' '}
-                  </Text>
+                  {mine.record.coins ? (
+                    <Text style={s.footText}>Put in: ${Math.round(mine.record.spentUsd).toLocaleString('en-US')}</Text>
+                  ) : null}
                   <CgCredit />
                 </View>
               </View>
@@ -518,7 +518,7 @@ const s = StyleSheet.create({
   content: { gap: 14, padding: 18, paddingBottom: 56 },
   error: { color: C.coral, fontSize: 14 },
   flex: { flex: 1 },
-  foot: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  foot: { gap: 3, marginTop: 6 },
   footText: { color: C.faint, fontSize: 11 },
   ghost: { alignItems: 'center', borderColor: '#3A3D44', borderRadius: 12, borderWidth: 1, flex: 1, justifyContent: 'center', paddingVertical: 13 },
   ghostText: { color: C.text, fontSize: 15, fontWeight: '500' },
