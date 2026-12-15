@@ -77,8 +77,9 @@
   </div>
 
   <footer class="small">
-    Data by CoinGecko. Built on Solana for the Long Tail hackathon (CoinGecko API x Superteam), Seeker Mobile Apps track.
+    Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a>. Built on Solana for the Long Tail hackathon (CoinGecko API x Superteam), Seeker Mobile Apps track.
     Results show recent buyers, sampled from each coin's recent trades, and say nothing about any one person unless they sign.
+    <br><a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="https://github.com/investor567768/realitycheck">Source code</a>
   </footer>
 </main>
 
@@ -122,9 +123,16 @@ function render(d) {
   [['Real buyers checked', String(r.sampled)], ['In loss', r.inLoss + ' of ' + r.sampled], ['Median result', fmtX(r.medianMultiple)], ['Best result', fmtX(r.bestMultiple)]].forEach(([k, v]) => {
     const t = el('div', 'tile'); t.append(el('span', 'small', k), el('b', '', v)); tiles.append(t);
   });
-  const foot = el('div', 'small', 'Data by CoinGecko'); foot.style.textAlign = 'right'; foot.style.marginTop = '12px';
+  const foot = cgCredit(''); foot.style.textAlign = 'right'; foot.style.marginTop = '12px';
   c.append(top, stamp, el('div', 'small', note), big, el('p', '', d.line), tiles, foot);
   $('result').append(c);
+}
+
+// Attribution per CoinGecko's guide: "Data provided by CoinGecko", linked to coingecko.com.
+function cgCredit(prefix) {
+  const d = el('div', 'small', prefix + 'Data provided by ');
+  const a = document.createElement('a'); a.href = 'https://www.coingecko.com'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'CoinGecko';
+  d.append(a); return d;
 }
 
 async function loadBoard() {
@@ -141,7 +149,7 @@ async function loadBoard() {
       row.append(left, right); row.onclick = () => { check(c.token); $('try').scrollIntoView({ behavior: 'smooth' }); };
       b.append(row);
     });
-    b.append(el('div', 'small', '24h change and trades: Data by CoinGecko'));
+    b.append(cgCredit('24h change and trades: '));
   } catch { $('board').textContent = "Couldn't load today's coins right now."; }
 }
 

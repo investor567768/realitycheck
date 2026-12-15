@@ -58,7 +58,7 @@ export default async function handler(req, res) {
     }));
 
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
-    return res.status(200).json({ updated: new Date().toISOString(), coins, source: 'Data by CoinGecko' });
+    return res.status(200).json({ updated: new Date().toISOString(), coins, source: 'Data provided by CoinGecko', sourceUrl: 'https://www.coingecko.com' });
   } catch (e) {
     return res.status(502).json({ error: String(e.message || e) });
   }

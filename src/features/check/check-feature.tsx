@@ -1,7 +1,19 @@
 import { getBase64Decoder } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
+import * as Clipboard from 'expo-clipboard'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
+import {
+  ActivityIndicator,
+  AppState,
+  Linking,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 
 import {
   type BoardCoin,
@@ -17,6 +29,8 @@ import {
   verifyWallet,
 } from '@/features/check/check-api'
 import { goHome, onGoHome } from '@/features/check/go-home'
+import { useGetPrimarySkrDomain } from '@/features/wallet/data-access/use-get-primary-skr-domain'
+import { useHasSeekerGenesisToken } from '@/features/wallet/data-access/use-has-seeker-genesis-token'
 
 const C = {
   bg: '#0E0F11',
@@ -41,6 +55,20 @@ const VERDICT = {
   unclear: { label: 'Not enough data', color: C.muted, band: C.track, sub: C.muted },
 }
 
+const CG_URL = 'https://www.coingecko.com'
+const CG_TEXT = 'Data provided by CoinGecko'
+
+// Attribution per CoinGecko's guide: the text, linked to coingecko.com.
+function CgCredit({ style }: { style?: object }) {
+  return (
+    <Text accessibilityRole="link" onPress={() => Linking.openURL(CG_URL).catch(() => undefined)} style={[s.footText, style]}>
+      Data provided by <Text style={s.cgLink}>CoinGecko</Text>
+    </Text>
+  )
+}
+
+const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`
+
 // Profit / about even / loss as one bar.
 function SplitBar({ even, height = 10, loss, profit }: { even: number; height?: number; loss: number; profit: number }) {
   const total = profit + even + loss
@@ -50,6 +78,24 @@ function SplitBar({ even, height = 10, loss, profit }: { even: number; height?: 
       {profit ? <View style={{ backgroundColor: C.mint, flex: profit }} /> : null}
       {even ? <View style={{ backgroundColor: C.even, flex: even }} /> : null}
       {loss ? <View style={{ backgroundColor: C.coral, flex: loss }} /> : null}
+    </View>
+  )
+}
+
+// Seeker Genesis Token: one per Seeker phone, so a farm of throwaway wallets can't earn this badge.
+function SeekerBadge({ address }: { address: string }) {
+  const { data: isSeeker, isLoading } = useHasSeekerGenesisToken(address as never)
+  const { data: skr } = useGetPrimarySkrDomain(address as never)
+  return (
+    <View style={s.seekerRow}>
+      <Text style={s.seekerName}>{skr || short(address)}</Text>
+      {isLoading ? (
+        <Text style={s.tag}>Checking Seeker…</Text>
+      ) : isSeeker ? (
+        <Text style={s.seekerBadge}>Seeker verified</Text>
+      ) : (
+        <Text style={s.tag}>No Seeker Genesis Token</Text>
+      )}
     </View>
   )
 }
@@ -65,6 +111,8 @@ export function CheckFeature() {
   const [board, setBoard] = useState<BoardCoin[] | null>(null)
   const [mine, setMine] = useState<{ record: MyRecord; line: string } | null>(null)
   const [mineLoading, setMineLoading] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
+  const ignored = useRef(new Set<string>())
 
   const scrollRef = useRef<{ scrollTo: (o: { animated?: boolean; y?: number }) => void } | null>(null)
 
@@ -75,6 +123,47 @@ export function CheckFeature() {
   }
 
   useEffect(loadBoard, [])
+
+  // Copy-and-check: when the app opens or comes back to the front with a token address on the
+  // clipboard (copied from Telegram or X), offer to check it. Read on this phone only; nothing
+  // is sent anywhere unless the user taps the chip.
+  const myAddress = wallet.account ? String(wallet.account.address) : null
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const look = () => {
+      // Android only lets the focused app read the clipboard, so wait a moment after resume.
+      clearTimeout(timer)
+      timer = setTimeout(async () => {
+        try {
+          if (!(await Clipboard.hasStringAsync())) return
+          const found = findTokenAddress(await Clipboard.getStringAsync())
+          if (found && found !== myAddress && !ignored.current.has(found)) setCopied(found)
+        } catch {
+          // Clipboard not readable right now; the paste box still works.
+        }
+      }, 400)
+    }
+    look()
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') look()
+    })
+    return () => {
+      clearTimeout(timer)
+      sub.remove()
+    }
+  }, [myAddress])
+
+  function checkCopied() {
+    if (!copied) return
+    ignored.current.add(copied)
+    setCopied(null)
+    onCheck(copied)
+  }
+
+  function dismissCopied() {
+    if (copied) ignored.current.add(copied)
+    setCopied(null)
+  }
 
   // Logo tap: back to the home state, scrolled to the top.
   useEffect(
@@ -99,6 +188,10 @@ export function CheckFeature() {
     setProof(null)
     if (fromBoard) setInput(fromBoard)
     const token = fromBoard ?? findTokenAddress(input.trim())
+    if (token) {
+      ignored.current.add(token)
+      setCopied((c) => (c === token ? null : c))
+    }
     if (!token) {
       setError('Paste a Solana token address, or a bot message or link that contains one.')
       return
@@ -152,7 +245,7 @@ export function CheckFeature() {
   async function onShareMine() {
     if (!mine) return
     await Share.share({
-      message: `My real memecoin record, verified by my own wallet signature:\n${mine.line}\nChecked with Reality Check. Data by CoinGecko`,
+      message: `My real memecoin record, verified by my own wallet signature:\n${mine.line}\nChecked with Reality Check. ${CG_TEXT} (coingecko.com)`,
     })
   }
 
@@ -163,7 +256,7 @@ export function CheckFeature() {
       ? `\nVerified holder result: ${fmtX(proof.result.multiple)} (${fmtUsd(proof.result.pnlUsd)}), signed by wallet owner.`
       : ''
     await Share.share({
-      message: `Reality Check on $${data.symbol}: ${v.label}\n${data.line}${mine}\nData by CoinGecko`,
+      message: `Reality Check on $${data.symbol}: ${v.label}\n${data.line}${mine}\n${CG_TEXT} (coingecko.com)`,
     })
   }
 
@@ -176,6 +269,18 @@ export function CheckFeature() {
 
   return (
     <ScrollView ref={scrollRef as never} style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      {!data && copied && !loading ? (
+        <View style={s.chip}>
+          <Pressable onPress={checkCopied} style={({ pressed }) => [s.chipMain, pressed && s.pressed]}>
+            <Text style={s.chipLabel}>You copied a coin</Text>
+            <Text style={s.chipText}>Check {short(copied)}  →</Text>
+          </Pressable>
+          <Pressable accessibilityLabel="Dismiss" hitSlop={10} onPress={dismissCopied} style={s.chipClose}>
+            <Text style={s.chipCloseText}>✕</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {!data ? (
         <>
           <Text style={s.h1}>Someone flexed a coin?</Text>
@@ -202,7 +307,7 @@ export function CheckFeature() {
         <View style={s.section}>
           <View style={s.sectionHead}>
             <Text style={s.h2}>Today's flexes</Text>
-            <Text style={s.tag}>live · CoinGecko</Text>
+            <CgCredit style={s.tag} />
           </View>
           {board === null ? <ActivityIndicator color={C.muted} style={{ marginTop: 12 }} /> : null}
           {board && board.length === 0 ? (
@@ -280,10 +385,11 @@ export function CheckFeature() {
               {proof ? (
                 <View style={s.proof}>
                   <Text style={s.proofTitle}>Verified: wallet owner signed</Text>
+                  {wallet.account ? <SeekerBadge address={String(wallet.account.address)} /> : null}
                   <Text style={s.proofText}>
                     {proof.result
                       ? `Your real result on $${data.symbol}: ${fmtX(proof.result.multiple)} (${fmtUsd(proof.result.pnlUsd)}).`
-                      : `This wallet has never traded $${data.symbol}.`}
+                      : `This wallet hasn't traded $${data.symbol}, so there's no result to show. Flexed it? Sign with the wallet you bought with.`}
                   </Text>
                 </View>
               ) : null}
@@ -292,7 +398,7 @@ export function CheckFeature() {
                 <Text style={s.footText}>
                   {r.buyersSince ? `Recent buyers since ${new Date(r.buyersSince).toUTCString().slice(17, 22)} UTC` : ' '}
                 </Text>
-                <Text style={s.footText}>Data by CoinGecko</Text>
+                <CgCredit />
               </View>
             </View>
           </View>
@@ -340,6 +446,7 @@ export function CheckFeature() {
                   <Text style={s.cardTitle}>Your reality</Text>
                   <Text style={[s.tag, { color: C.mint }]}>Verified by signature</Text>
                 </View>
+                {wallet.account ? <SeekerBadge address={String(wallet.account.address)} /> : null}
                 {mine.record.coins ? (
                   <>
                     <Text style={s.label}>Net result on {mine.record.coins} coins</Text>
@@ -356,11 +463,15 @@ export function CheckFeature() {
                     </View>
                   </>
                 ) : (
-                  <Text style={s.proofText}>{mine.line}</Text>
+                  <Text style={s.proofText}>
+                    {"Signed and verified. This wallet has no memecoin trades on Solana yet, so there's nothing to count. Using a test wallet? Connect a wallet you've traded with."}
+                  </Text>
                 )}
                 <View style={s.foot}>
-                  <Text style={s.footText}>Put in: ${Math.round(mine.record.spentUsd).toLocaleString('en-US')}</Text>
-                  <Text style={s.footText}>Data by CoinGecko</Text>
+                  <Text style={s.footText}>
+                    {mine.record.coins ? `Put in: $${Math.round(mine.record.spentUsd).toLocaleString('en-US')}` : ' '}
+                  </Text>
+                  <CgCredit />
                 </View>
               </View>
             </View>
@@ -396,6 +507,13 @@ const s = StyleSheet.create({
   card: { backgroundColor: C.surface, borderColor: C.border, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   cardBody: { gap: 8, padding: 16 },
   cardTitle: { color: C.text, fontSize: 16, fontWeight: '600' },
+  cgLink: { color: C.muted, textDecorationLine: 'underline' },
+  chip: { alignItems: 'center', backgroundColor: '#173A30', borderColor: C.mint, borderRadius: 14, borderWidth: 1, flexDirection: 'row' },
+  chipClose: { paddingHorizontal: 14, paddingVertical: 12 },
+  chipCloseText: { color: '#9FD6C2', fontSize: 14 },
+  chipLabel: { color: '#9FD6C2', fontSize: 12 },
+  chipMain: { flex: 1, gap: 2, paddingHorizontal: 14, paddingVertical: 12 },
+  chipText: { color: C.text, fontSize: 15, fontWeight: '600' },
   compare: { alignItems: 'flex-end', flexDirection: 'row', gap: 14, marginBottom: 8 },
   content: { gap: 14, padding: 18, paddingBottom: 56 },
   error: { color: C.coral, fontSize: 14 },
@@ -437,6 +555,9 @@ const s = StyleSheet.create({
   section: { gap: 10, marginTop: 8 },
   sectionHead: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' },
   sub: { color: C.muted, fontSize: 14, lineHeight: 20 },
+  seekerBadge: { backgroundColor: C.mint, borderRadius: 999, color: C.bg, fontSize: 11, fontWeight: '700', overflow: 'hidden', paddingHorizontal: 8, paddingVertical: 2 },
+  seekerName: { color: C.text, fontSize: 13, fontWeight: '600' },
+  seekerRow: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between', marginTop: 2 },
   tag: { color: C.faint, fontSize: 11 },
   tile: { backgroundColor: C.inset, borderRadius: 10, flexBasis: '47%', flexGrow: 1, gap: 2, padding: 10 },
   tileValue: { color: C.text, fontSize: 17, fontWeight: '700' },

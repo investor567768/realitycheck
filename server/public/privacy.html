@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Reality Check</title>
+<meta name="theme-color" content="#0E0F11">
+<style>
+  body { margin:0; background:#0E0F11; color:#EDEEF0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.6; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  a { color:#5DCAA5; }
+  h1 { font-size: 32px; margin: 24px 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 6px; }
+  .muted { color:#8B8F97; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<a href="/">← Reality Check</a>
+<h1>Privacy policy</h1>
+<p class="muted">Last updated 15 December 2026</p>
+
+<p>Reality Check is a free app and website that shows what real buyers made on Solana memecoins. It has no accounts, no sign-up and no ads, and it never asks for your private key or seed phrase.</p>
+
+<h2>What leaves your phone</h2>
+<ul>
+  <li><b>Token addresses you check.</b> Sent to our server, which looks them up with the CoinGecko API.</li>
+  <li><b>Your wallet address and a signed message</b>, only when you tap Prove it or Sign and show my record. Our server checks the signature, then asks CoinGecko for that wallet's public trading record. The signature only proves you own the wallet. It can't move funds.</li>
+  <li><b>Your wallet address to a public Solana RPC</b>, to check for a Seeker Genesis Token and a .skr name.</li>
+</ul>
+
+<h2>What stays on your phone</h2>
+<ul>
+  <li><b>Your clipboard.</b> When you open the app, it looks for a token address you copied, so it can offer to check it. This happens on your phone only. Nothing is sent unless you tap to check it.</li>
+  <li>Your private key never reaches the app. Signing happens inside your own wallet app.</li>
+</ul>
+
+<h2>What we keep</h2>
+<p>We don't run a database and don't store your wallet address, signatures or results. Our hosting provider (Vercel) keeps standard short-lived request logs, such as IP address, time and the page or API address requested. We don't use analytics or tracking in the app.</p>
+
+<h2>Third parties</h2>
+<ul>
+  <li><a href="https://www.coingecko.com">CoinGecko</a> provides the market and wallet data (<a href="https://www.coingecko.com/en/privacy">privacy policy</a>).</li>
+  <li>Your wallet app (for example Phantom or Solflare) handles connecting and signing under its own policy.</li>
+</ul>
+
+<h2>Public data</h2>
+<p>Wallet activity on Solana is public. Reality Check shows results for wallets that traded a coin, the same data anyone can see on a block explorer. It never claims what one unsigned person did.</p>
+
+<h2>Contact</h2>
+<p>Reality Check is built by Chrysolite. Questions or requests: open an issue at <a href="https://github.com/investor567768/realitycheck/issues">github.com/investor567768/realitycheck/issues</a>.</p>
+</main>
+</body>
+</html>

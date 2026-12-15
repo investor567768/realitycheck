@@ -2,7 +2,7 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0E0F11",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -22,6 +22,7 @@
       "icon": "./assets/expo.icon"
     },
     "name": "Reality Check",
+    "version": "1.0.0",
     "orientation": "portrait",
     "plugins": [
       [
@@ -37,9 +38,9 @@
         {
           "android": {
             "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
+            "imageWidth": 140
           },
-          "backgroundColor": "#141414"
+          "backgroundColor": "#0E0F11"
         }
       ],
       "expo-status-bar",

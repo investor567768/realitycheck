@@ -23,7 +23,7 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'Signature did not match this wallet.' });
     }
     const result = await tokenResult(wallet, token);
-    return res.status(200).json({ verified: true, wallet, token, result, source: 'Data by CoinGecko' });
+    return res.status(200).json({ verified: true, wallet, token, result, source: 'Data provided by CoinGecko', sourceUrl: 'https://www.coingecko.com' });
   } catch (e) {
     return res.status(502).json({ error: String(e.message || e) });
   }

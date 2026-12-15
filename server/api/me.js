@@ -65,7 +65,7 @@ export default async function handler(req, res) {
         worst: round(byMultiple[byMultiple.length - 1]),
       },
       line,
-      source: 'Data by CoinGecko',
+      source: 'Data provided by CoinGecko', sourceUrl: 'https://www.coingecko.com',
     });
   } catch (e) {
     return res.status(502).json({ error: String(e.message || e) });
