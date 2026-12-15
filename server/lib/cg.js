@@ -40,3 +40,19 @@ export function cors(res) {
   res.setHeader('Access-Control-Allow-Headers', 'content-type');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
 }
+
+// A buyer's result from a pool's own recent trades: what they paid, what they
+// sold for, and what they still hold at today's price.
+export function resultFromTrades(rows, wallet, token, priceNow) {
+  let spent = 0, got = 0, bought = 0, sold = 0;
+  for (const x of rows) {
+    const a = x.attributes;
+    if (a.tx_from_address !== wallet) continue;
+    const usd = Number(a.volume_in_usd) || 0;
+    if (a.to_token_address === token) { spent += usd; bought += Number(a.to_token_amount) || 0; }
+    else if (a.from_token_address === token) { got += usd; sold += Number(a.from_token_amount) || 0; }
+  }
+  if (spent <= 0) return null;
+  const value = got + Math.max(0, bought - sold) * priceNow;
+  return { wallet, spentUsd: spent, pnlUsd: value - spent, multiple: value / spent, source: 'pool-trades' };
+}

@@ -2,7 +2,7 @@
 // Hype: how far the coin moved. Reality: what a sample of real recent
 // buyers actually made on it, from each wallet's CoinGecko PnL.
 
-import { cg, cors, isSolanaAddress, tokenResult } from '../lib/cg.js';
+import { cg, cors, isSolanaAddress, resultFromTrades, tokenResult } from '../lib/cg.js';
 
 const SAMPLE = 20;
 
@@ -47,22 +47,7 @@ export default async function handler(req, res) {
     const buyers = [...new Set(rows.filter((x) => x.attributes.kind === 'buy').map((x) => x.attributes.tx_from_address))].slice(0, SAMPLE);
     const since = rows.length ? rows[rows.length - 1].attributes.block_timestamp : null;
 
-    // A buyer's result from this pool's own trades: what they paid, what they
-    // sold for, and what they still hold at today's price. Used when the
-    // wallet's CoinGecko PnL list doesn't include this token.
-    const fromPool = (w) => {
-      let spent = 0, got = 0, bought = 0, sold = 0;
-      for (const x of rows) {
-        const a = x.attributes;
-        if (a.tx_from_address !== w) continue;
-        const usd = Number(a.volume_in_usd) || 0;
-        if (a.to_token_address === token) { spent += usd; bought += Number(a.to_token_amount) || 0; }
-        else if (a.from_token_address === token) { got += usd; sold += Number(a.from_token_amount) || 0; }
-      }
-      if (spent <= 0) return null;
-      const value = got + Math.max(0, bought - sold) * priceNow;
-      return { wallet: w, spentUsd: spent, pnlUsd: value - spent, multiple: value / spent, source: 'pool-trades' };
-    };
+    const fromPool = (w) => resultFromTrades(rows, w, token, priceNow);
 
     const settled = await inBatches(buyers, 10, (w) => tokenResult(w, token));
     const results = buyers
@@ -93,12 +78,12 @@ export default async function handler(req, res) {
       line = `${symbol} moved ${hype.toFixed(1)}x, but nobody is trading it now. A flex on this coin is a look back at a move that has gone quiet.`;
     }
     if (n >= 5 && hype) {
-      const lossPct = Math.round((reality.inLoss / n) * 100);
       // Caught half the move: e.g. 1.3x on a 1.6x coin, 14x on a 27x coin.
       const fullCatch = multiples.filter((m) => m >= 1 + (hype - 1) / 2).length;
       verdict = fullCatch / n <= 0.1 ? 'rare' : fullCatch / n <= 0.3 ? 'uncommon' : 'common';
-      line = `${symbol} moved ${hype.toFixed(1)}x, but ${lossPct}% of ${n} real buyers are in loss. ` +
-        `Only ${fullCatch} of ${n} caught even half of that move.`;
+      const inProfit = n - reality.inLoss;
+      line = `${symbol} moved ${hype.toFixed(1)}x. Of ${n} real buyers: ${inProfit} in profit, ${reality.inLoss} in loss. ` +
+        `${fullCatch === 0 ? 'None' : `Only ${fullCatch}`} caught even half the move.`;
       reality.fullCatch = fullCatch;
     }
 

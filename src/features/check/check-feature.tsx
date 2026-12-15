@@ -1,12 +1,14 @@
 import { getBase64Decoder } from '@solana/kit'
 import { useMobileWallet } from '@wallet-ui/react-native-kit'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native'
 
 import {
+  type BoardCoin,
   type CheckResult,
   type WalletResult,
   checkToken,
+  fetchBoard,
   findTokenAddress,
   fmtUsd,
   fmtX,
@@ -26,9 +28,9 @@ const C = {
 }
 
 const VERDICT = {
-  rare: { label: 'Rare catch', color: C.red, note: 'Almost nobody who bought caught this move.' },
-  uncommon: { label: 'Unlikely', color: C.amber, note: 'Some buyers caught it. Most did not.' },
-  common: { label: 'Plausible', color: C.green, note: 'Many real buyers did catch this move.' },
+  rare: { label: 'Almost nobody caught it', color: C.red, note: 'Of the real buyers checked, almost none caught this move.' },
+  uncommon: { label: 'Few caught it', color: C.amber, note: 'Some real buyers caught this move. Most did not.' },
+  common: { label: 'Many caught it', color: C.green, note: 'Plenty of real buyers did catch this move.' },
   quiet: { label: 'Gone quiet', color: C.amber, note: 'Nobody is trading this coin now.' },
   unclear: { label: 'Not enough data', color: C.muted, note: 'Too few recent buyers to judge yet.' },
 }
@@ -41,12 +43,20 @@ export function CheckFeature() {
   const [data, setData] = useState<CheckResult | null>(null)
   const [proof, setProof] = useState<{ result: WalletResult | null } | null>(null)
   const [proving, setProving] = useState(false)
+  const [board, setBoard] = useState<BoardCoin[] | null>(null)
 
-  async function onCheck() {
+  useEffect(() => {
+    fetchBoard()
+      .then((b) => setBoard(b.coins))
+      .catch(() => setBoard([]))
+  }, [])
+
+  async function onCheck(fromBoard?: string) {
     setError(null)
     setData(null)
     setProof(null)
-    const token = findTokenAddress(input.trim())
+    if (fromBoard) setInput(fromBoard)
+    const token = fromBoard ?? findTokenAddress(input.trim())
     if (!token) {
       setError('Paste a Solana token address, or a bot message or link that contains one.')
       return
@@ -108,12 +118,34 @@ export function CheckFeature() {
         style={s.input}
         value={input}
       />
-      <Pressable disabled={loading} onPress={onCheck} style={({ pressed }) => [s.button, pressed && s.pressed]}>
+      <Pressable disabled={loading} onPress={() => onCheck()} style={({ pressed }) => [s.button, pressed && s.pressed]}>
         {loading ? <ActivityIndicator color="#141414" /> : <Text style={s.buttonText}>Check the flex</Text>}
       </Pressable>
       {loading ? <Text style={s.muted}>Checking real buyers' wallets. This takes up to 20 seconds.</Text> : null}
       {error ? <Text style={s.error}>{error}</Text> : null}
 
+      {!data && !loading ? (
+        <View style={s.board}>
+          <Text style={s.h2}>Today's flexes</Text>
+          <Text style={s.sub}>Trending Solana coins right now, and how their recent buyers are really doing. Tap one to check it.</Text>
+          {board === null ? <ActivityIndicator color={C.muted} style={{ marginTop: 12 }} /> : null}
+          {board && board.length === 0 ? <Text style={s.muted}>Couldn't load today's coins. Pull up a token above instead.</Text> : null}
+          {(board ?? []).map((c) => (
+            <Pressable key={c.token} onPress={() => onCheck(c.token)} style={({ pressed }) => [s.boardRow, pressed && s.pressed]}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.boardSym}>${c.symbol}</Text>
+                <Text style={s.small}>
+                  {c.inLossPct === null ? 'No recent buyers yet' : `${c.inLossPct}% of ${c.buyers} recent buyers in loss`}
+                </Text>
+              </View>
+              <Text style={[s.boardChange, { color: (c.change24h ?? 0) >= 0 ? C.green : C.red }]}>
+                {c.change24h === null ? '–' : `${c.change24h >= 0 ? '+' : ''}${Math.round(c.change24h)}%`}
+              </Text>
+            </Pressable>
+          ))}
+          {board && board.length ? <Text style={s.attrib}>24h change and trades: Data by CoinGecko</Text> : null}
+        </View>
+      ) : null}
       {data && v && r ? (
         <View style={s.card}>
           <View style={s.row}>
@@ -194,6 +226,10 @@ const s = StyleSheet.create({
   actions: { gap: 10 },
   attrib: { color: C.muted, fontSize: 11, marginTop: 12, textAlign: 'right' },
   big: { alignItems: 'center', flexDirection: 'row', gap: 10, marginTop: 14 },
+  board: { gap: 8 },
+  boardChange: { fontSize: 16, fontWeight: '600' },
+  boardRow: { alignItems: 'center', backgroundColor: C.card, borderRadius: 12, flexDirection: 'row', padding: 12 },
+  boardSym: { color: C.text, fontSize: 16, fontWeight: '600' },
   bigLabel: { color: C.muted, flex: 1, fontSize: 12 },
   bigNum: { color: C.red, fontSize: 38, fontWeight: '600' },
   brand: { color: C.text, fontSize: 15, fontWeight: '600' },

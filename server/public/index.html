@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reality Check: did they really catch that move?</title>
+<meta name="description" content="Someone flexed a memecoin. Reality Check shows what real buyers actually made on it, from CoinGecko data on Solana.">
+<meta name="theme-color" content="#141414">
+<style>
+  :root { --bg:#141414; --card:#2C2C2C; --tile:#3A3A3A; --text:#EFEFEF; --muted:#B3B3B3; --red:#F09595; --green:#5DCAA5; --amber:#FAC775; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height:1.55; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display:flex; justify-content:space-between; align-items:center; margin-bottom: 40px; }
+  .brand { font-weight:700; font-size:18px; }
+  a { color: var(--text); }
+  h1 { font-size: clamp(32px, 6vw, 48px); line-height:1.1; margin: 0 0 16px; letter-spacing:-0.02em; }
+  h2 { font-size: 22px; margin: 48px 0 8px; }
+  .lead { color: var(--muted); font-size: 18px; max-width: 600px; margin: 0 0 24px; }
+  .btns { display:flex; gap:12px; flex-wrap:wrap; }
+  .btn { display:inline-block; background:var(--text); color:#141414; font-weight:600; padding:14px 20px; border-radius:12px; text-decoration:none; border:0; font-size:16px; cursor:pointer; }
+  .btn.ghost { background:transparent; color:var(--text); border:1px solid var(--muted); }
+  .muted { color: var(--muted); }
+  .small { color: var(--muted); font-size: 13px; }
+  textarea { width:100%; min-height:72px; background:var(--card); color:var(--text); border:1px solid #444; border-radius:12px; padding:12px; font: 15px/1.4 ui-monospace, monospace; resize: vertical; }
+  .row { display:flex; gap:12px; margin-top: 12px; flex-wrap: wrap; align-items:center; }
+  .card { background:var(--card); border-radius:18px; padding:20px; margin-top:20px; }
+  .stamp { display:inline-block; border:2px solid; border-radius:8px; padding:4px 12px; font-size:22px; font-weight:700; transform:rotate(-4deg); margin: 12px 0 4px; }
+  .big { display:flex; align-items:center; gap:12px; margin-top: 12px; }
+  .bignum { font-size:40px; font-weight:700; color:var(--red); }
+  .tiles { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:8px; margin-top:14px; }
+  .tile { background:var(--tile); border-radius:10px; padding:10px; }
+  .tile b { display:block; font-size:18px; }
+  .board { display:grid; gap:8px; margin-top: 12px; }
+  .coin { display:flex; justify-content:space-between; align-items:center; background:var(--card); border-radius:12px; padding:12px 14px; cursor:pointer; border:0; color:var(--text); text-align:left; font-size:15px; }
+  .coin:hover { background:#333; }
+  .steps { display:grid; gap:12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 12px; }
+  .step { background:var(--card); border-radius:14px; padding:16px; }
+  .step b { display:block; margin-bottom:4px; }
+  .err { color: var(--red); margin-top: 10px; }
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid #333; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="brand">Reality Check</span>
+    <a class="small" href="https://github.com/investor567768/realitycheck">Code on GitHub</a>
+  </header>
+
+  <h1>Someone flexed a coin.<br>Did they really catch that move?</h1>
+  <p class="lead">A bot card says a memecoin did 27x. Reality Check shows what real buyers actually made on it, from each wallet's own trades. If someone flexed it, they can prove their result by signing with their wallet.</p>
+  <div class="btns">
+    <a class="btn" href="https://github.com/investor567768/realitycheck/releases/latest">Download the Android app</a>
+    <a class="btn ghost" href="#try">Try it here first</a>
+  </div>
+
+  <h2 id="try">Try it without installing anything</h2>
+  <p class="muted">Paste a Solana token address, or a whole bot message that contains one.</p>
+  <textarea id="input" placeholder="Token address or bot message">DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263</textarea>
+  <div class="row">
+    <button class="btn" id="go">Check the flex</button>
+    <span class="small" id="status"></span>
+  </div>
+  <div id="error" class="err"></div>
+  <div id="result"></div>
+
+  <h2>Today's flexes</h2>
+  <p class="muted">Trending Solana coins right now, and how their recent buyers are really doing. Click one to check it.</p>
+  <div class="board" id="board"><span class="small">Loading today's coins…</span></div>
+
+  <h2>How it works</h2>
+  <div class="steps">
+    <div class="step"><b>1. The hype</b><span class="muted">How far the coin moved, low to high, from CoinGecko price history.</span></div>
+    <div class="step"><b>2. The reality</b><span class="muted">Real recent buyers and what each one made on the coin, from CoinGecko wallet PnL and pool trades.</span></div>
+    <div class="step"><b>3. Prove it</b><span class="muted">A flexer signs a message in their Solana wallet. No transaction, no fee. Their real result gets a verified badge.</span></div>
+  </div>
+
+  <footer class="small">
+    Data by CoinGecko. Built on Solana for the Long Tail hackathon (CoinGecko API x Superteam), Seeker Mobile Apps track.
+    Results show recent buyers, sampled from each coin's recent trades, and say nothing about any one person unless they sign.
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const VERDICT = {
+  rare: ['Almost nobody caught it', 'var(--red)', 'Of the real buyers checked, almost none caught this move.'],
+  uncommon: ['Few caught it', 'var(--amber)', 'Some real buyers caught this move. Most did not.'],
+  common: ['Many caught it', 'var(--green)', 'Plenty of real buyers did catch this move.'],
+  quiet: ['Gone quiet', 'var(--amber)', 'Nobody is trading this coin now.'],
+  unclear: ['Not enough data', 'var(--muted)', 'Too few recent buyers to judge yet.'],
+};
+const fmtX = (m) => (m === null || m === undefined || !isFinite(m)) ? '–' : (m >= 100 ? Math.round(m) + 'x' : m.toFixed(1) + 'x');
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function findToken(text) { const m = text.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/g) || []; return m.find((x) => /pump$|bonk$/i.test(x)) || m[0] || null; }
+
+async function check(tokenArg) {
+  $('error').textContent = ''; $('result').textContent = '';
+  const token = tokenArg || findToken($('input').value.trim());
+  if (!token) { $('error').textContent = 'Paste a Solana token address, or a bot message or link that contains one.'; return; }
+  if (tokenArg) $('input').value = tokenArg;
+  $('go').disabled = true; $('status').textContent = "Checking real buyers' wallets. Up to 20 seconds…";
+  try {
+    const r = await fetch('/api/check?token=' + encodeURIComponent(token));
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Request failed');
+    render(d);
+  } catch (e) { $('error').textContent = e.message; }
+  finally { $('go').disabled = false; $('status').textContent = ''; }
+}
+
+function render(d) {
+  const [label, color, note] = VERDICT[d.verdict] || VERDICT.unclear;
+  const c = el('div', 'card');
+  const top = el('div'); top.style.display = 'flex'; top.style.justifyContent = 'space-between';
+  top.append(el('b', '', 'Reality Check'), el('span', 'small', '$' + d.symbol));
+  const stamp = el('div', 'stamp', label); stamp.style.color = color; stamp.style.borderColor = color;
+  const big = el('div', 'big'); big.append(el('span', 'bignum', fmtX(d.hype.multiple)), el('span', 'small', 'how far the coin moved (low to high, last ' + d.hype.days + ' days)'));
+  const r = d.reality;
+  const tiles = el('div', 'tiles');
+  [['Real buyers checked', String(r.sampled)], ['In loss', r.inLoss + ' of ' + r.sampled], ['Median result', fmtX(r.medianMultiple)], ['Best result', fmtX(r.bestMultiple)]].forEach(([k, v]) => {
+    const t = el('div', 'tile'); t.append(el('span', 'small', k), el('b', '', v)); tiles.append(t);
+  });
+  const foot = el('div', 'small', 'Data by CoinGecko'); foot.style.textAlign = 'right'; foot.style.marginTop = '12px';
+  c.append(top, stamp, el('div', 'small', note), big, el('p', '', d.line), tiles, foot);
+  $('result').append(c);
+}
+
+async function loadBoard() {
+  try {
+    const r = await fetch('/api/board'); const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    const b = $('board'); b.textContent = '';
+    d.coins.forEach((c) => {
+      const row = el('button', 'coin');
+      const left = el('span'); left.append(el('b', '', '$' + c.symbol), document.createElement('br'),
+        el('span', 'small', c.inLossPct === null ? 'No recent buyers yet' : c.inLossPct + '% of ' + c.buyers + ' recent buyers in loss'));
+      const ch = c.change24h === null ? '–' : (c.change24h >= 0 ? '+' : '') + Math.round(c.change24h) + '%';
+      const right = el('b', '', ch); right.style.color = (c.change24h || 0) >= 0 ? 'var(--green)' : 'var(--red)';
+      row.append(left, right); row.onclick = () => { check(c.token); $('try').scrollIntoView({ behavior: 'smooth' }); };
+      b.append(row);
+    });
+    b.append(el('div', 'small', '24h change and trades: Data by CoinGecko'));
+  } catch { $('board').textContent = "Couldn't load today's coins right now."; }
+}
+
+$('go').onclick = () => check();
+loadBoard();
+</script>
+</body>
+</html>

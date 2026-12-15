@@ -91,3 +91,16 @@ export function fmtUsd(n: number) {
   const a = Math.abs(n)
   return `${sign}$${a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(2)}`
 }
+
+export type BoardCoin = {
+  token: string
+  symbol: string
+  change24h: number | null
+  buyers: number
+  inLossPct: number | null
+  medianMultiple: number | null
+}
+
+export async function fetchBoard(): Promise<{ updated: string; coins: BoardCoin[] }> {
+  return readJson(await fetchWithTimeout(`${API_URL}/api/board`))
+}
