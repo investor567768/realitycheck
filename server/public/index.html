@@ -98,7 +98,7 @@
   @keyframes shimmer { to { background-position: -200% 0; } }
 
   /* Steps */
-  .steps { display:grid; grid-template-columns: repeat(3, 1fr); gap:14px; }
+  .steps { display:grid; grid-template-columns: repeat(4, 1fr); gap:14px; }
   .step { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:20px; }
   .step .n { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; background:rgba(93,202,165,.14); color:var(--mint); font-weight:700; font-size:14px; margin-bottom:14px; }
   .step b { display:block; margin-bottom:6px; font-size:16px; }
@@ -140,7 +140,7 @@
     <div>
       <div class="eyebrow"><i></i>Android app for Solana Mobile · Seeker</div>
       <h1><b>Someone flexed a coin.</b> <span>Did real buyers catch it?</span></h1>
-      <p class="lead">The chart says 27x. Reality Check shows what real buyers actually made on it, wallet by wallet. Flexed it yourself? Prove it by signing with your wallet.</p>
+      <p class="lead">See what real buyers actually made on any Solana memecoin, wallet by wallet. Flexed it? Prove it with your wallet. Or see your own memecoin history, losses included.</p>
       <div class="btns">
         <a class="btn" href="https://github.com/investor567768/realitycheck/releases/latest">Download for Android</a>
         <a class="btn ghost" href="#try">Try it here</a>
@@ -186,11 +186,12 @@
 
   <section>
     <h2>How it works</h2>
-    <p class="sub">Three numbers that a flex screenshot can't fake.</p>
+    <p class="sub">What a flex screenshot can't fake.</p>
     <div class="steps">
       <div class="step"><div class="n">1</div><b>The hype</b><p>How far the coin moved, low to high, from CoinGecko price history.</p></div>
       <div class="step"><div class="n">2</div><b>The reality</b><p>Real recent buyers and what each one made, from CoinGecko wallet PnL and the pool's own trades. Bots left out.</p></div>
       <div class="step"><div class="n">3</div><b>Prove it</b><p>A flexer signs a message in their Solana wallet to show their real result. No transaction, no fee.</p></div>
+      <div class="step"><div class="n">4</div><b>Your history</b><p>Sign once to see every memecoin you traded: wins, losses and your real net result. No hiding.</p></div>
     </div>
   </section>
 
