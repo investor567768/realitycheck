@@ -99,12 +99,18 @@ export default async function handler(req, res) {
       line = `${symbol} moved ${hype.toFixed(1)}x, but nobody is trading it now. A flex on this coin is a look back at a move that has gone quiet.`;
     }
     if (n >= 5 && hype) {
-      // Caught half the move: e.g. 1.3x on a 1.6x coin, 14x on a 27x coin.
-      const fullCatch = multiples.filter((m) => m >= 1 + (hype - 1) / 2).length;
+      // A "catch" is a real gain: 2x, or half the move for coins that moved
+      // less than 4x. Recent buyers can't have caught a whole 30-day move, so
+      // the verdict is judged on what they actually made, not on the hype.
+      const catchAt = Math.min(2, 1 + (hype - 1) / 2);
+      const catchLabel = catchAt >= 2 ? '2x' : `${catchAt.toFixed(1)}x`;
+      const fullCatch = multiples.filter((m) => m >= catchAt).length;
       verdict = fullCatch / n <= 0.1 ? 'rare' : fullCatch / n <= 0.3 ? 'uncommon' : 'common';
       line = `${symbol} moved ${hype.toFixed(1)}x. Of ${n} real buyers: ${reality.inProfit} in profit, ${reality.inLoss} in loss` +
         `${reality.aboutEven ? `, ${reality.aboutEven} about even` : ''}. ` +
-        `${fullCatch === 0 ? 'None' : `Only ${fullCatch}`} caught even half the move.`;
+        `${fullCatch === 0 ? 'None' : fullCatch <= Math.max(1, Math.round(n * 0.3)) ? `Only ${fullCatch}` : String(fullCatch)} made ${catchLabel} or more.`;
+      reality.catchAt = Math.round(catchAt * 100) / 100;
+      reality.catchLabel = catchLabel;
       reality.fullCatch = fullCatch;
     }
 

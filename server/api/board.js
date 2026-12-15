@@ -34,14 +34,15 @@ export default async function handler(req, res) {
       const a = p.attributes;
       const priceNow = Number(a.base_token_price_usd) || 0;
       const change24h = Number(a.price_change_percentage?.h24);
-      let sampled = 0, inLoss = 0, median = null;
+      let sampled = 0, inLoss = 0, inProfit = 0, median = null;
       try {
         const t = await cg(`/onchain/networks/solana/pools/${a.address}/trades`);
         const rows = t?.data || [];
         const buyers = [...new Set(rows.filter((x) => x.attributes.to_token_address === token).map((x) => x.attributes.tx_from_address))];
         const results = buyers.map((w) => resultFromTrades(rows, w, token, priceNow)).filter((r) => r && r.spentUsd > 1);
         sampled = results.length;
-        inLoss = results.filter((r) => r.pnlUsd < 0).length;
+        inLoss = results.filter((r) => r.multiple < 0.98).length;
+        inProfit = results.filter((r) => r.multiple > 1.02).length;
         const m = results.map((r) => r.multiple).sort((x, y) => x - y);
         median = m.length ? m[Math.floor(m.length / 2)] : null;
       } catch { /* show the coin without a buyer score */ }
@@ -51,6 +52,7 @@ export default async function handler(req, res) {
         change24h: Number.isFinite(change24h) ? change24h : null,
         buyers: sampled,
         inLossPct: sampled ? Math.round((inLoss / sampled) * 100) : null,
+        inProfitPct: sampled ? Math.round((inProfit / sampled) * 100) : null,
         medianMultiple: median,
       };
     }));

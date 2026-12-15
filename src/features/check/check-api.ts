@@ -11,6 +11,10 @@ export type CheckResult = {
   reality: {
     sampled: number
     inLoss: number
+    inProfit?: number
+    aboutEven?: number
+    botsExcluded?: number
+    catchLabel?: string
     over2x: number
     over10x: number
     fullCatch?: number
@@ -98,6 +102,7 @@ export type BoardCoin = {
   change24h: number | null
   buyers: number
   inLossPct: number | null
+  inProfitPct?: number | null
   medianMultiple: number | null
 }
 

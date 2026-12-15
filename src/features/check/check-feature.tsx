@@ -16,26 +16,42 @@ import {
   fmtX,
   verifyWallet,
 } from '@/features/check/check-api'
-import { onGoHome } from '@/features/check/go-home'
-import { WalletUiConnectButton } from '@/features/wallet/ui/wallet-ui-connect-button'
+import { goHome, onGoHome } from '@/features/check/go-home'
 
 const C = {
-  bg: '#141414',
-  card: '#2C2C2C',
-  tile: '#3A3A3A',
-  text: '#EFEFEF',
-  muted: '#B3B3B3',
-  red: '#F09595',
-  green: '#5DCAA5',
+  bg: '#0E0F11',
+  surface: '#17191D',
+  inset: '#0E0F11',
+  border: '#2A2D33',
+  track: '#24272C',
+  even: '#4A4E55',
+  text: '#EDEEF0',
+  muted: '#8B8F97',
+  faint: '#6B7078',
+  mint: '#5DCAA5',
+  coral: '#F09595',
   amber: '#FAC775',
 }
 
 const VERDICT = {
-  rare: { label: 'Almost nobody caught it', color: C.red, note: 'Of the real buyers checked, almost none caught this move.' },
-  uncommon: { label: 'Few caught it', color: C.amber, note: 'Some real buyers caught this move. Most did not.' },
-  common: { label: 'Many caught it', color: C.green, note: 'Plenty of real buyers did catch this move.' },
-  quiet: { label: 'Gone quiet', color: C.amber, note: 'Nobody is trading this coin now.' },
-  unclear: { label: 'Not enough data', color: C.muted, note: 'Too few recent buyers to judge yet.' },
+  rare: { label: 'Almost nobody caught it', color: C.coral, band: '#3A1F1F', sub: '#D9A3A3' },
+  uncommon: { label: 'Few caught it', color: C.amber, band: '#3A311C', sub: '#D9C08F' },
+  common: { label: 'Many caught it', color: C.mint, band: '#173A30', sub: '#9FD6C2' },
+  quiet: { label: 'Gone quiet', color: C.amber, band: '#3A311C', sub: '#D9C08F' },
+  unclear: { label: 'Not enough data', color: C.muted, band: C.track, sub: C.muted },
+}
+
+// Profit / about even / loss as one bar.
+function SplitBar({ even, height = 10, loss, profit }: { even: number; height?: number; loss: number; profit: number }) {
+  const total = profit + even + loss
+  if (!total) return <View style={[s.track, { height }]} />
+  return (
+    <View style={[s.track, { height }]}>
+      {profit ? <View style={{ backgroundColor: C.mint, flex: profit }} /> : null}
+      {even ? <View style={{ backgroundColor: C.even, flex: even }} /> : null}
+      {loss ? <View style={{ backgroundColor: C.coral, flex: loss }} /> : null}
+    </View>
+  )
 }
 
 export function CheckFeature() {
@@ -153,151 +169,209 @@ export function CheckFeature() {
 
   const v = data ? (VERDICT[data.verdict] ?? VERDICT.unclear) : null
   const r = data?.reality
+  const profit = r?.inProfit ?? 0
+  const even = r?.aboutEven ?? 0
+  const loss = r?.inLoss ?? 0
+  const caught = r?.fullCatch ?? 0
 
   return (
     <ScrollView ref={scrollRef as never} style={s.page} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Text style={s.h1}>Someone flexed a coin?</Text>
-      <Text style={s.sub}>Paste the token address, or the whole bot message. See whether real buyers actually caught that move.</Text>
-
-      <TextInput
-        autoCapitalize="none"
-        autoCorrect={false}
-        multiline
-        onChangeText={setInput}
-        placeholder="Token address or bot message"
-        placeholderTextColor={C.muted}
-        style={s.input}
-        value={input}
-      />
-      <Pressable disabled={loading} onPress={() => onCheck()} style={({ pressed }) => [s.button, pressed && s.pressed]}>
-        {loading ? <ActivityIndicator color="#141414" /> : <Text style={s.buttonText}>Check the flex</Text>}
-      </Pressable>
-      {loading ? <Text style={s.muted}>Checking real buyers' wallets. This takes up to 20 seconds.</Text> : null}
+      {!data ? (
+        <>
+          <Text style={s.h1}>Someone flexed a coin?</Text>
+          <Text style={s.sub}>See if real buyers actually caught it. Paste a token address, or the whole bot message.</Text>
+          <TextInput
+            autoCapitalize="none"
+            autoCorrect={false}
+            multiline
+            onChangeText={setInput}
+            placeholder="Paste address or bot message"
+            placeholderTextColor={C.faint}
+            style={s.input}
+            value={input}
+          />
+          <Pressable disabled={loading} onPress={() => onCheck()} style={({ pressed }) => [s.primary, pressed && s.pressed]}>
+            {loading ? <ActivityIndicator color={C.bg} /> : <Text style={s.primaryText}>Check the flex</Text>}
+          </Pressable>
+          {loading ? <Text style={s.hint}>Checking real buyers' wallets. Up to 20 seconds.</Text> : null}
+        </>
+      ) : null}
       {error ? <Text style={s.error}>{error}</Text> : null}
 
       {!data && !loading ? (
-        <View style={s.board}>
-          <Text style={s.h2}>Today's flexes</Text>
-          <Text style={s.sub}>Trending Solana coins right now, and how their recent buyers are really doing. Tap one to check it.</Text>
+        <View style={s.section}>
+          <View style={s.sectionHead}>
+            <Text style={s.h2}>Today's flexes</Text>
+            <Text style={s.tag}>live · CoinGecko</Text>
+          </View>
           {board === null ? <ActivityIndicator color={C.muted} style={{ marginTop: 12 }} /> : null}
-          {board && board.length === 0 ? <Text style={s.muted}>Couldn't load today's coins. Pull up a token above instead.</Text> : null}
-          {(board ?? []).map((c) => (
-            <Pressable key={c.token} onPress={() => onCheck(c.token)} style={({ pressed }) => [s.boardRow, pressed && s.pressed]}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.boardSym}>${c.symbol}</Text>
-                <Text style={s.small}>
-                  {c.inLossPct === null ? 'No recent buyers yet' : `${c.inLossPct}% of ${c.buyers} recent buyers in loss`}
+          {board && board.length === 0 ? (
+            <Text style={s.hint}>Couldn't load today's coins. Tap the logo to try again, or paste a token above.</Text>
+          ) : null}
+          {(board ?? []).map((c) => {
+            const lossPct = c.inLossPct ?? 0
+            const profitPct = c.inProfitPct ?? (c.inLossPct === null ? 0 : 100 - lossPct)
+            const up = (c.change24h ?? 0) >= 0
+            return (
+              <Pressable key={c.token} onPress={() => onCheck(c.token)} style={({ pressed }) => [s.row, pressed && s.pressed]}>
+                <View style={s.rowTop}>
+                  <Text style={s.rowSym}>${c.symbol}</Text>
+                  <Text style={[s.rowChange, { color: up ? C.mint : C.coral }]}>
+                    {c.change24h === null ? '–' : `${up ? '+' : '−'}${Math.abs(Math.round(c.change24h))}%`}
+                  </Text>
+                </View>
+                {c.inLossPct === null ? null : (
+                  <SplitBar even={Math.max(0, 100 - profitPct - lossPct)} height={4} loss={lossPct} profit={profitPct} />
+                )}
+                <Text style={s.rowNote}>
+                  {c.inLossPct === null ? 'No recent buyers yet' : `${lossPct}% of ${c.buyers} recent buyers in loss`}
                 </Text>
-              </View>
-              <Text style={[s.boardChange, { color: (c.change24h ?? 0) >= 0 ? C.green : C.red }]}>
-                {c.change24h === null ? '–' : `${c.change24h >= 0 ? '+' : ''}${Math.round(c.change24h)}%`}
-              </Text>
-            </Pressable>
-          ))}
-          {board && board.length ? <Text style={s.attrib}>24h change and trades: Data by CoinGecko</Text> : null}
+              </Pressable>
+            )
+          })}
         </View>
       ) : null}
+
       {data && v && r ? (
-        <View style={s.card}>
-          <View style={s.row}>
-            <Text style={s.brand}>Reality Check</Text>
-            <Text style={s.small}>${data.symbol}</Text>
-          </View>
+        <>
+          <Pressable hitSlop={10} onPress={goHome} style={s.back}>
+            <Text style={s.backText}>←  ${data.symbol}</Text>
+          </Pressable>
 
-          <View style={[s.stamp, { borderColor: v.color }]}>
-            <Text style={[s.stampText, { color: v.color }]}>{v.label}</Text>
-          </View>
-          <Text style={s.note}>{v.note}</Text>
-
-          <View style={s.big}>
-            <Text style={s.bigNum}>{fmtX(data.hype.multiple)}</Text>
-            <Text style={s.bigLabel}>how far the coin moved{'\n'}(low to high, last {data.hype.days} days)</Text>
-          </View>
-
-          <Text style={s.line}>{data.line}</Text>
-
-          <View style={s.tiles}>
-            <Tile label="Real buyers checked" value={String(r.sampled)} />
-            <Tile color={C.red} label="In loss" value={`${r.inLoss} of ${r.sampled}`} />
-            <Tile label="Median result" value={fmtX(r.medianMultiple)} />
-            <Tile color={C.green} label="Best result" value={fmtX(r.bestMultiple)} />
-          </View>
-          {r.buyersSince ? (
-            <Text style={s.small}>Buyers sampled from recent trades since {new Date(r.buyersSince).toUTCString().slice(5, 22)} UTC.</Text>
-          ) : null}
-
-          {proof ? (
-            <View style={s.proof}>
-              <Text style={[s.proofTitle, { color: C.green }]}>Verified: wallet owner signed</Text>
-              <Text style={s.line}>
-                {proof.result
-                  ? `Your real result on $${data.symbol}: ${fmtX(proof.result.multiple)} (${fmtUsd(proof.result.pnlUsd)}).`
-                  : `This wallet has never traded $${data.symbol}.`}
+          <View style={s.card}>
+            <View style={[s.band, { backgroundColor: v.band }]}>
+              <Text style={[s.bandTitle, { color: v.color }]}>{v.label}</Text>
+              <Text style={[s.bandSub, { color: v.sub }]}>
+                {data.verdict === 'quiet' || data.verdict === 'unclear'
+                  ? data.line
+                  : `${caught} of ${r.sampled} buyers made ${r.catchLabel ?? '2x'} or more`}
               </Text>
             </View>
-          ) : null}
 
-          <Text style={s.attrib}>Data by CoinGecko</Text>
-        </View>
-      ) : null}
-
-      {data ? (
-        <View style={s.actions}>
-          <Pressable onPress={onShare} style={({ pressed }) => [s.ghost, pressed && s.pressed]}>
-            <Text style={s.ghostText}>Share to chat</Text>
-          </Pressable>
-
-          <Text style={s.h2}>Prove it</Text>
-          <Text style={s.sub}>
-            Flexed this coin yourself? Sign a message with your wallet to show your real result. No transaction, no fee.
-          </Text>
-          {wallet.account ? (
-            <Pressable disabled={proving} onPress={onProve} style={({ pressed }) => [s.button, pressed && s.pressed]}>
-              {proving ? <ActivityIndicator color="#141414" /> : <Text style={s.buttonText}>Sign and show my result</Text>}
-            </Pressable>
-          ) : (
-            <WalletUiConnectButton connect={wallet.connect}>Connect wallet to prove it</WalletUiConnectButton>
-          )}
-        </View>
-      ) : null}
-      <View style={s.board}>
-        <Text style={s.h2}>Your reality</Text>
-        <Text style={s.sub}>
-          Everyone posts their wins. Here are your real numbers, losses included, from your own wallet. You sign a message to prove it's yours. No transaction, no fee.
-        </Text>
-        {wallet.account ? (
-          <Pressable disabled={mineLoading} onPress={onMyRecord} style={({ pressed }) => [s.button, pressed && s.pressed]}>
-            {mineLoading ? <ActivityIndicator color="#141414" /> : <Text style={s.buttonText}>Sign and show my record</Text>}
-          </Pressable>
-        ) : (
-          <WalletUiConnectButton connect={wallet.connect}>Connect wallet to see my record</WalletUiConnectButton>
-        )}
-        {mine ? (
-          <View style={s.card}>
-            <View style={s.row}>
-              <Text style={s.brand}>Your reality</Text>
-              <Text style={[s.small, { color: C.green }]}>Verified: wallet owner signed</Text>
-            </View>
-            <Text style={s.line}>{mine.line}</Text>
-            {mine.record.coins ? (
-              <View style={s.tiles}>
-                <Tile label="Coins traded" value={String(mine.record.coins)} />
-                <Tile color={mine.record.netUsd >= 0 ? C.green : C.red} label="Net result" value={fmtUsd(mine.record.netUsd)} />
-                <Tile color={C.green} label="Won" value={`${mine.record.won} of ${mine.record.coins}`} />
-                <Tile color={C.red} label="Lost" value={`${mine.record.lost} of ${mine.record.coins}`} />
-                {mine.record.best ? <Tile color={C.green} label={`Best: $${mine.record.best.symbol}`} value={fmtX(mine.record.best.multiple)} /> : null}
-                {mine.record.worst ? <Tile color={C.red} label={`Worst: $${mine.record.worst.symbol}`} value={fmtX(mine.record.worst.multiple)} /> : null}
+            <View style={s.cardBody}>
+              <View style={s.compare}>
+                <View>
+                  <Text style={s.label}>The coin moved</Text>
+                  <Text style={s.hero}>{fmtX(data.hype.multiple)}</Text>
+                </View>
+                <Text style={s.arrow}>→</Text>
+                <View>
+                  <Text style={s.label}>Typical buyer</Text>
+                  <Text style={[s.hero, { color: (r.medianMultiple ?? 1) >= 1 ? C.mint : C.coral }]}>{fmtX(r.medianMultiple)}</Text>
+                </View>
               </View>
-            ) : null}
-            <Text style={s.attrib}>Data by CoinGecko</Text>
+
+              {r.sampled ? (
+                <>
+                  <Text style={s.label}>{r.sampled} real buyers</Text>
+                  <SplitBar even={even} loss={loss} profit={profit} />
+                  <View style={s.legend}>
+                    <Text style={[s.legendText, { color: C.mint }]}>{profit} profit</Text>
+                    <Text style={[s.legendText, { color: C.muted }]}>{even} even</Text>
+                    <Text style={[s.legendText, { color: C.coral }]}>{loss} loss</Text>
+                  </View>
+                  <View style={s.tiles}>
+                    <Tile color={C.mint} label="Best buyer" value={fmtX(r.bestMultiple)} />
+                    <Tile label="Bots left out" value={String(r.botsExcluded ?? 0)} />
+                  </View>
+                </>
+              ) : null}
+
+              {proof ? (
+                <View style={s.proof}>
+                  <Text style={s.proofTitle}>Verified: wallet owner signed</Text>
+                  <Text style={s.proofText}>
+                    {proof.result
+                      ? `Your real result on $${data.symbol}: ${fmtX(proof.result.multiple)} (${fmtUsd(proof.result.pnlUsd)}).`
+                      : `This wallet has never traded $${data.symbol}.`}
+                  </Text>
+                </View>
+              ) : null}
+
+              <View style={s.foot}>
+                <Text style={s.footText}>
+                  {r.buyersSince ? `Recent buyers since ${new Date(r.buyersSince).toUTCString().slice(17, 22)} UTC` : ' '}
+                </Text>
+                <Text style={s.footText}>Data by CoinGecko</Text>
+              </View>
+            </View>
           </View>
-        ) : null}
-        {mine ? (
-          <Pressable onPress={onShareMine} style={({ pressed }) => [s.ghost, pressed && s.pressed]}>
-            <Text style={s.ghostText}>Share my record</Text>
+
+          <View style={s.actions}>
+            <Pressable onPress={onShare} style={({ pressed }) => [s.ghost, pressed && s.pressed]}>
+              <Text style={s.ghostText}>Share</Text>
+            </Pressable>
+            <Pressable
+              disabled={proving}
+              onPress={() => (wallet.account ? onProve() : wallet.connect().catch(() => undefined))}
+              style={({ pressed }) => [s.primary, s.flex, pressed && s.pressed]}
+            >
+              {proving ? (
+                <ActivityIndicator color={C.bg} />
+              ) : (
+                <Text style={s.primaryText}>{wallet.account ? 'Prove it' : 'Connect to prove it'}</Text>
+              )}
+            </Pressable>
+          </View>
+          <Text style={s.hint}>Flexed this coin? Sign with your wallet to show your real result. No transaction, no fee.</Text>
+        </>
+      ) : null}
+
+      {!data ? (
+        <View style={s.section}>
+          <Text style={s.h2}>Your reality</Text>
+          <Text style={s.sub}>Everyone posts their wins. See your real numbers, losses included. You sign a message to prove it's your wallet. No transaction, no fee.</Text>
+          <Pressable
+            disabled={mineLoading}
+            onPress={() => (wallet.account ? onMyRecord() : wallet.connect().catch(() => undefined))}
+            style={({ pressed }) => [s.primary, pressed && s.pressed]}
+          >
+            {mineLoading ? (
+              <ActivityIndicator color={C.bg} />
+            ) : (
+              <Text style={s.primaryText}>{wallet.account ? 'Sign and show my record' : 'Connect wallet'}</Text>
+            )}
           </Pressable>
-        ) : null}
-      </View>
+
+          {mine ? (
+            <View style={s.card}>
+              <View style={s.cardBody}>
+                <View style={s.sectionHead}>
+                  <Text style={s.cardTitle}>Your reality</Text>
+                  <Text style={[s.tag, { color: C.mint }]}>Verified by signature</Text>
+                </View>
+                {mine.record.coins ? (
+                  <>
+                    <Text style={s.label}>Net result on {mine.record.coins} coins</Text>
+                    <Text style={[s.hero, { color: mine.record.netUsd >= 0 ? C.mint : C.coral }]}>{fmtUsd(mine.record.netUsd)}</Text>
+                    <SplitBar even={mine.record.aboutEven} loss={mine.record.lost} profit={mine.record.won} />
+                    <View style={s.legend}>
+                      <Text style={[s.legendText, { color: C.mint }]}>{mine.record.won} won</Text>
+                      <Text style={[s.legendText, { color: C.muted }]}>{mine.record.aboutEven} even</Text>
+                      <Text style={[s.legendText, { color: C.coral }]}>{mine.record.lost} lost</Text>
+                    </View>
+                    <View style={s.tiles}>
+                      {mine.record.best ? <Tile color={C.mint} label={`Best · $${mine.record.best.symbol}`} value={fmtX(mine.record.best.multiple)} /> : null}
+                      {mine.record.worst ? <Tile color={C.coral} label={`Worst · $${mine.record.worst.symbol}`} value={fmtX(mine.record.worst.multiple)} /> : null}
+                    </View>
+                  </>
+                ) : (
+                  <Text style={s.proofText}>{mine.line}</Text>
+                )}
+                <View style={s.foot}>
+                  <Text style={s.footText}>Put in: ${Math.round(mine.record.spentUsd).toLocaleString('en-US')}</Text>
+                  <Text style={s.footText}>Data by CoinGecko</Text>
+                </View>
+              </View>
+            </View>
+          ) : null}
+          {mine ? (
+            <Pressable onPress={onShareMine} style={({ pressed }) => [s.ghost, pressed && s.pressed]}>
+              <Text style={s.ghostText}>Share my record</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
     </ScrollView>
   )
 }
@@ -305,55 +379,67 @@ export function CheckFeature() {
 function Tile({ color, label, value }: { color?: string; label: string; value: string }) {
   return (
     <View style={s.tile}>
-      <Text style={s.tileLabel}>{label}</Text>
+      <Text numberOfLines={1} style={s.label}>{label}</Text>
       <Text style={[s.tileValue, color ? { color } : null]}>{value}</Text>
     </View>
   )
 }
 
 const s = StyleSheet.create({
-  actions: { gap: 10 },
-  attrib: { color: C.muted, fontSize: 11, marginTop: 12, textAlign: 'right' },
-  big: { alignItems: 'center', flexDirection: 'row', gap: 10, marginTop: 14 },
-  board: { gap: 8 },
-  boardChange: { fontSize: 16, fontWeight: '600' },
-  boardRow: { alignItems: 'center', backgroundColor: C.card, borderRadius: 12, flexDirection: 'row', padding: 12 },
-  boardSym: { color: C.text, fontSize: 16, fontWeight: '600' },
-  bigLabel: { color: C.muted, flex: 1, fontSize: 12 },
-  bigNum: { color: C.red, fontSize: 38, fontWeight: '600' },
-  brand: { color: C.text, fontSize: 15, fontWeight: '600' },
-  button: { alignItems: 'center', backgroundColor: C.text, borderRadius: 12, paddingVertical: 14 },
-  buttonText: { color: '#141414', fontSize: 16, fontWeight: '600' },
-  card: { backgroundColor: C.card, borderRadius: 18, padding: 18 },
-  content: { gap: 14, padding: 16, paddingBottom: 48 },
-  error: { color: C.red, fontSize: 14 },
-  ghost: { alignItems: 'center', borderColor: C.muted, borderRadius: 12, borderWidth: 1, paddingVertical: 12 },
-  ghostText: { color: C.text, fontSize: 15 },
-  h1: { color: C.text, fontSize: 24, fontWeight: '600' },
-  h2: { color: C.text, fontSize: 18, fontWeight: '600', marginTop: 10 },
+  actions: { flexDirection: 'row', gap: 10 },
+  arrow: { color: C.faint, fontSize: 24, paddingBottom: 4 },
+  back: { alignSelf: 'flex-start', paddingVertical: 4 },
+  backText: { color: C.text, fontSize: 17, fontWeight: '600' },
+  band: { paddingHorizontal: 16, paddingVertical: 14 },
+  bandSub: { fontSize: 13, marginTop: 2 },
+  bandTitle: { fontSize: 20, fontWeight: '700' },
+  card: { backgroundColor: C.surface, borderColor: C.border, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  cardBody: { gap: 8, padding: 16 },
+  cardTitle: { color: C.text, fontSize: 16, fontWeight: '600' },
+  compare: { alignItems: 'flex-end', flexDirection: 'row', gap: 14, marginBottom: 8 },
+  content: { gap: 14, padding: 18, paddingBottom: 56 },
+  error: { color: C.coral, fontSize: 14 },
+  flex: { flex: 1 },
+  foot: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  footText: { color: C.faint, fontSize: 11 },
+  ghost: { alignItems: 'center', borderColor: '#3A3D44', borderRadius: 12, borderWidth: 1, flex: 1, justifyContent: 'center', paddingVertical: 13 },
+  ghostText: { color: C.text, fontSize: 15, fontWeight: '500' },
+  h1: { color: C.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.3 },
+  h2: { color: C.text, fontSize: 18, fontWeight: '600' },
+  hero: { color: C.text, fontSize: 40, fontWeight: '700', letterSpacing: -0.5, lineHeight: 44 },
+  hint: { color: C.faint, fontSize: 12, lineHeight: 17 },
   input: {
-    backgroundColor: C.card,
-    borderRadius: 12,
+    backgroundColor: C.surface,
+    borderColor: C.border,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     color: C.text,
     fontSize: 15,
-    minHeight: 72,
-    padding: 12,
+    minHeight: 64,
+    padding: 14,
     textAlignVertical: 'top',
   },
-  line: { color: C.text, fontSize: 15, lineHeight: 22, marginTop: 12 },
-  muted: { color: C.muted, fontSize: 13 },
-  note: { color: C.muted, fontSize: 13, marginTop: 6 },
+  label: { color: C.muted, fontSize: 12 },
+  legend: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
+  legendText: { fontSize: 12, fontWeight: '500' },
   page: { backgroundColor: C.bg, flex: 1 },
   pressed: { opacity: 0.7 },
-  proof: { borderColor: C.green, borderRadius: 12, borderWidth: 1, marginTop: 14, padding: 12 },
-  proofTitle: { fontSize: 14, fontWeight: '600' },
-  row: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  small: { color: C.muted, fontSize: 11, marginTop: 8 },
-  stamp: { alignSelf: 'flex-start', borderRadius: 8, borderWidth: 2, marginTop: 14, paddingHorizontal: 12, paddingVertical: 4, transform: [{ rotate: '-4deg' }] },
-  stampText: { fontSize: 22, fontWeight: '700' },
+  primary: { alignItems: 'center', backgroundColor: C.mint, borderRadius: 12, justifyContent: 'center', paddingVertical: 14 },
+  primaryText: { color: C.bg, fontSize: 16, fontWeight: '700' },
+  proof: { borderColor: C.mint, borderRadius: 12, borderWidth: 1, gap: 4, marginTop: 6, padding: 12 },
+  proofText: { color: C.text, fontSize: 14, lineHeight: 20 },
+  proofTitle: { color: C.mint, fontSize: 13, fontWeight: '600' },
+  row: { backgroundColor: C.surface, borderRadius: 12, gap: 6, paddingHorizontal: 14, paddingVertical: 12 },
+  rowChange: { fontSize: 15, fontWeight: '700' },
+  rowNote: { color: C.muted, fontSize: 12 },
+  rowSym: { color: C.text, fontSize: 15, fontWeight: '600' },
+  rowTop: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  section: { gap: 10, marginTop: 8 },
+  sectionHead: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between' },
   sub: { color: C.muted, fontSize: 14, lineHeight: 20 },
-  tile: { backgroundColor: C.tile, borderRadius: 10, flexBasis: '47%', flexGrow: 1, padding: 10 },
-  tileLabel: { color: C.muted, fontSize: 11 },
-  tileValue: { color: C.text, fontSize: 17, fontWeight: '600', marginTop: 2 },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  tag: { color: C.faint, fontSize: 11 },
+  tile: { backgroundColor: C.inset, borderRadius: 10, flexBasis: '47%', flexGrow: 1, gap: 2, padding: 10 },
+  tileValue: { color: C.text, fontSize: 17, fontWeight: '700' },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  track: { backgroundColor: C.track, borderRadius: 5, flexDirection: 'row', overflow: 'hidden' },
 })
