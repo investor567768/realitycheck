@@ -68,6 +68,18 @@ export default async function handler(req, res) {
       medianMultiple: multiples.length ? multiples[Math.floor(multiples.length / 2)] : null,
       bestMultiple: multiples.length ? multiples[multiples.length - 1] : null,
       buyersSince: since,
+      // Every wallet behind these numbers, so anyone can check them on
+      // Solscan or GMGN. Wallet addresses are public onchain data.
+      wallets: results
+        .slice()
+        .sort((a, b) => (b.multiple ?? 0) - (a.multiple ?? 0))
+        .map((r) => ({
+          wallet: r.wallet,
+          spentUsd: Math.round(r.spentUsd * 100) / 100,
+          pnlUsd: Math.round(r.pnlUsd * 100) / 100,
+          multiple: r.multiple === null ? null : Math.round(r.multiple * 100) / 100,
+          source: r.source === 'pool-trades' ? 'pool trades (recent)' : 'CoinGecko wallet PnL',
+        })),
     };
 
     // 4. The verdict on any flex of this coin.
