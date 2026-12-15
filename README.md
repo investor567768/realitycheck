@@ -22,6 +22,7 @@ Reality Check is a native Android app for Solana phones that answers with real d
 | Android APK | [Download from GitHub Releases](https://github.com/investor567768/realitycheck/releases/latest) |
 | Website (works without installing) | [realitycheck-api.vercel.app](https://realitycheck-api.vercel.app) |
 | Demo video (77 seconds) | [Watch on YouTube](https://youtu.be/woAzciVRVH8) |
+| Launch post on X | [x.com/kingChrys494](https://x.com/kingChrys494/status/2132913203021586459) |
 
 <p>
   <img src="docs/screens/board.jpg" width="200" alt="Today's flexes board">
